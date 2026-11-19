@@ -79,6 +79,48 @@ test('migrations apply from empty database with separate runtime role', async ()
         schema_create: false,
       },
     ]);
+    const juryFunctions = await schemaOwner.query(`SELECT p.proname,
+      pg_get_userbyid(p.proowner) AS owner, p.prosecdef, p.proconfig,
+      has_function_privilege('lumio_app',p.oid,'EXECUTE') AS app_execute,
+      has_function_privilege('lumio_worker',p.oid,'EXECUTE') AS worker_execute,
+      EXISTS(SELECT 1 FROM aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) acl
+        WHERE acl.grantee=0 AND acl.privilege_type='EXECUTE') AS public_execute
+      FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+      WHERE n.nspname='public' AND p.proname IN ('jury_preparation_lock','jury_work_candidate',
+        'jury_assign_section','jury_revoke_assignment','jury_preparation_candidates','jury_freeze_selection','guard_jury_role_conflict',
+        'jury_calendar_lock','jury_calendar_save','jury_calendar_current','jury_invite_create','jury_invite_accept','jury_invite_revoke','own_jury_invitations')`);
+    assert.equal(juryFunctions.rows.length, 14);
+    for (const row of juryFunctions.rows) {
+      assert.equal(row.owner, 'lumio_migrator');
+      assert.equal(row.prosecdef, true);
+      assert.deepEqual(row.proconfig, ['search_path=pg_catalog, public']);
+      assert.equal(row.worker_execute, false);
+      assert.equal(row.public_execute, false);
+      assert.equal(
+        row.app_execute,
+        ![
+          'jury_preparation_lock',
+          'jury_work_candidate',
+          'guard_jury_role_conflict',
+          'jury_assign_section',
+          'jury_calendar_lock',
+          'jury_calendar_current',
+        ].includes(row.proname),
+      );
+    }
+    const juryTables =
+      await schemaOwner.query(`SELECT relname,relrowsecurity,relforcerowsecurity,
+      has_table_privilege('lumio_app',c.oid,'INSERT,UPDATE,DELETE') AS app_write,
+      has_table_privilege('lumio_worker',c.oid,'SELECT') AS worker_read
+      FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+      WHERE n.nspname='public' AND relname IN ('jury_assignment','jury_release','jury_release_work','jury_release_photo','jury_invitation','jury_invitation_event','jury_calendar')`);
+    assert.equal(juryTables.rows.length, 7);
+    for (const row of juryTables.rows) {
+      assert.equal(row.relrowsecurity, true);
+      assert.equal(row.relforcerowsecurity, true);
+      assert.equal(row.app_write, false);
+      assert.equal(row.worker_read, false);
+    }
     const runtimeUrl = new URL(process.env.DATABASE_URL);
     runtimeUrl.pathname = `/${name}`;
     const runtime = new Client({ connectionString: runtimeUrl.toString() });

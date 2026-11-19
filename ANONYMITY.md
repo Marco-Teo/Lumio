@@ -1,7 +1,9 @@
 # Anonimato verso la giuria
 
-Stato: **Fase A e B1 isolato**, su base `907129e7`. Non esistono ancora accessi,
-endpoint, assegnazioni o interfacce giuria. La proiezione non viene restituita da
+Stato: **Fase A, B1 e B2.1 con inviti e calendario**. Non esistono ancora accessi
+alle opere, endpoint fotografici o interfacce di valutazione giuria. Esistono
+inviti nell'account, calendario amministrativo e manifest congelati, che non
+concedono letture alla giuria. La proiezione non viene restituita da
 alcuna API corrente. Originali, policy FIAF e dati storici rimangono invariati.
 
 ## Implementato e riutilizzato
@@ -57,12 +59,201 @@ identici. Non sono state modificate elaborazione, storage o revisioni esistenti.
   determina automaticamente il passaggio a pubblici. La pubblicazione richiederà
   autorizzazione organizzativa e verifica dei vincitori autorizzati.
 
-Le ultime regole sono decisioni progettuali: ruoli, rilascio e accessi non sono
-ancora implementati e non vanno descritti come protezioni già operative. Anche
+Le regole di distribuzione e rilascio consultabile sono ancora progettuali;
+B2.1 implementa inviti accettati, calendario e congelamento amministrativo. Anche
 risultati, vincitori autorizzati e visibilità delle premiazioni restano futuri:
 questa fase non aggiunge campi, stati, API o comandi per pubblicarli.
 
 ## Rischi e fasi successive
+
+### Piano aggiornato: inviti per edizione e validità temporale
+
+Requisiti concordati il 19 novembre 2026. B2.1 implementa ora inviti, accettazione,
+revoche e calendario operativo. Preparazione delle copie, rilascio consultabile,
+controlli sulle richieste fotografiche e voto restano in B2.2/B2.3 e incrementi
+successivi. Nessun accesso alle opere è attualmente concesso alla giuria.
+
+- Ogni nuova edizione nasce senza incarichi, inviti accettati o permessi ereditati,
+  anche quando riusa un concorso o un account di un'edizione precedente.
+- Un invito riguarda una sola edizione e un elenco esatto di sezioni, da accettare
+  insieme. Ogni sezione conserva un'autorizzazione distinta. L'aggiunta di sezioni
+  richiede un nuovo invito: non estende silenziosamente un'accettazione precedente.
+- Invito pendente, account esistente e semplice proposta amministrativa non danno
+  accesso. L'accettazione deve essere autenticata e ricontrollare destinatario,
+  validità/revoca, email verificata, MFA e incompatibilità nell'intera edizione.
+  I conflitti vanno rivalutati anche nelle successive operazioni sensibili.
+  Nessuna membership o privilegio permanente sull'organizzazione viene concesso.
+- Un calendario operativo separato dagli snapshot pubblicati conserva inizio,
+  fine e fuso IANA esplicito, con istanti UTC corrispondenti e versione. La singola
+  data storica juryAt non diventa automaticamente una finestra. Le configurazioni
+  storiche rimangono leggibili; senza calendario completo non si attiva la giuria.
+- L'inizio non precede la chiusura iscrizioni; l'orario da solo non rende pronte
+  le opere. Servono selezione congelata, copie anonime pronte e rilascio esplicito.
+- Il giurato consulta le opere soltanto durante la finestra di voto: inizio
+  incluso, fine esclusa. Alla fine non può più consultare le opere o votare;
+  conclusione dell'edizione, revoca e sospensione restano ulteriori cause di diniego.
+- Modifiche del calendario richiedono organizzatore autorizzato, MFA, controllo
+  versione e audit before/after. Dopo la chiusura temporale, modificare le date
+  non basta: occorre una riapertura esplicita, tracciata e protetta dai lock.
+- Una riapertura nella stessa edizione può riutilizzare accettazioni ancora
+  valide, ma non incarichi revocati; ricontrolla tutti i conflitti e requisiti.
+  Non riattiva altre edizioni né cambia le revisioni fotografiche congelate.
+- Dopo la finalizzazione definitiva dei risultati non sono consentite riaperture
+  ordinarie. Finalizzazione, conclusione operativa e pubblicazione dei risultati
+  sono concetti distinti; pubblicare resta una scelta esplicita dell'organizzatore.
+- Audit e storico rimangono conservati senza autorizzazioni operative perpetue.
+  Nessun blocco del voto o degli accessi dipende da un job di pulizia: le future
+  operazioni server/database devono verificare il tempo autorevole corrente dopo
+  i lock, non il timestamp del browser o l'inizio di una transazione in attesa.
+
+| Incremento                 | Adeguamento previsto                                                                                                                                             | Criteri di verifica                                                                                                                                                                                                     |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B2.1                       | Separare invito/proposta da incarichi accettati; introdurre calendario operativo versionato, variazioni e riapertura esplicita. Conservare selezione e manifest. | Nuova edizione senza eredità; inviti di altra edizione/sezione non utilizzabili; accettazione/revoca e conflitti concorrenti; date/fuso/versioni/audit; modifica ordinaria incapace di riaprire una finestra terminata. |
+| B2.2                       | Preparare privatamente le copie B1 delle revisioni congelate con ricetta, stato e retry.                                                                         | Nessun accesso per calendario aperto ma copie mancanti, preparazione fallita o rilascio assente; nessuna modifica a originali/snapshot.                                                                                 |
+| B2.3                       | Distribuire proiezioni e immagini con sessione/MFA, incarico accettato, sezione, rilascio, finestra e stato operativo verificati a ogni richiesta.               | Diniego prima/dopo finestra, per revoca/sessione scaduta, tenant/sezione diversi o conclusione; nuova edizione e riapertura incapaci di ripristinare vecchi permessi revocati.                                          |
+| Incremento voto successivo | Implementare voti usando questi confini, senza aggiungerli in B2.                                                                                                | Scritture concorrenti o ritardate fuori finestra negate, modifiche calendario serializzate con scritture, nessuna riapertura ordinaria dopo finalizzazione.                                                             |
+
+L'implementazione del voto, dei risultati e della finalizzazione resta successiva.
+Solo le parti B2.1 sono operative: API amministrative e inviti account. Nessun
+endpoint fotografico, scrittura voto o finalizzazione dei risultati è introdotto.
+
+#### UX del calendario B2.1 — implementata insieme ai campi
+
+Nella creazione e modifica del calendario operativo dell'edizione, accanto ai
+campi di inizio e fine votazioni, mostrare sempre un riquadro informativo. Non
+usare un tooltip o un contenuto inizialmente chiuso. Il testo concordato è:
+
+**Cosa succede alla fine delle votazioni?**
+
+> La data di fine votazioni determina la chiusura automatica della fase di giudizio di questa edizione.
+>
+> Dopo questa scadenza, i giurati non potranno più accedere alle opere riservate alla giuria, inserire nuovi voti o modificare quelli già espressi.
+>
+> Se necessario, potrai prorogare il periodo di votazione. Ogni modifica sarà registrata.
+>
+> La chiusura delle votazioni non pubblica automaticamente i risultati: sarai tu a decidere quando renderli pubblici.
+
+- Mostrare vicino ai due campi il fuso IANA scelto e una dicitura esplicita, per
+  esempio «Fuso orario delle votazioni: Europe/Rome». Il fuso non va dedotto
+  silenziosamente dal browser; i cambi di ora legale vanno gestiti senza ambiguità.
+- Indicare «Inizio e fine votazioni sono obbligatori prima di aprire la fase di
+  giudizio». La UI non sostituisce la validazione server o i controlli del rilascio.
+- Quando cambia la fine, mostrare prima del salvataggio data precedente e nuova
+  con fuso e conseguenze: anticiparla riduce il periodo di accesso/voto;
+  posticiparla, mentre la finestra è aperta, estende il periodo per i soli giurati
+  ancora autorizzati. Le modifiche locali non devono sembrare già salvate.
+- Se la finestra è già terminata, spiegare che serve una riapertura esplicita e
+  tracciata: cambiare il campo non ripristina da solo alcun accesso. Le revoche
+  restano valide e i requisiti vengono ricontrollati; dopo finalizzazione
+  definitiva non è ammessa una riapertura ordinaria.
+- Distinguere con testo esplicito chiusura delle votazioni, conclusione operativa
+  dell'edizione e pubblicazione dei risultati. La fine delle votazioni non archivia
+  automaticamente né l'edizione né il concorso permanente e non pubblica risultati.
+- Collocazione implementata: «Calendario e inviti giuria» nella scheda edizione,
+  dopo il primo salvataggio della bozza. Il modulo delle regole conserva juryAt
+  e spiega la distinzione; non modifica gli snapshot per salvare il calendario.
+
+Criteri di accettazione UX: testo sempre visibile in creazione e modifica, fuso
+esplicito, associazione accessibile ai campi, tastiera e layout a 320/390 px;
+test di anticipo, proroga, riapertura distinta, errore/conflitto di salvataggio
+senza falsa conferma e assenza di pubblicazione/archiviazione automatica.
+Una nota di stato separata chiarisce che consultazione opere e motore voto non
+sono ancora disponibili, senza cambiare il testo concordato.
+
+### B2.1 implementato: preparazione amministrativa, senza accesso giuria
+
+`server/jury/preparation.ts` conserva revoca incarichi, candidati e congelamento.
+`server/jury/administration.ts` aggiunge inviti e calendario. Le API amministrative
+`/api/v1/organizations/[organizationId]/jury/[editionId]` e le API inviti
+`/api/jury/invitations` verificano sessione revocabile e Origin sulle mutazioni;
+MFA è obbligatoria per amministrare e accettare. Il destinatario verificato può
+vedere i propri inviti prima dell'enrollment, senza incarichi o letture opere.
+Queste API non espongono candidati, manifest o file. Un actor/GUC non autentica
+da solo una richiesta: i route handler leggono la sessione Better Auth.
+
+La migrazione 15 aggiunge `jury_assignment`, `jury_release`, `jury_release_work`
+e `jury_release_photo`, con FK composite, RLS forzata e letture solo per admin
+del tenant con email verificata/MFA. App non ha scritture dirette; worker e
+PUBLIC non ottengono nuovi privilegi. Le capability SECURITY DEFINER hanno
+search_path fissato e controllano nuovamente identità, membership, organizzazione
+attiva, stato pubblicato e versione. Audit e modifiche avvengono insieme.
+
+La migrazione 16 aggiunge `jury_invitation`, `jury_invitation_event` e
+`jury_calendar`. Revoca l'EXECUTE runtime di `jury_assign_section`: non esiste
+più attivazione diretta. Gli incarichi nuovi vengono inseriti solo nella
+transazione di accettazione e hanno FK composita all'invito, destinatario ed
+edizione. Eventuali vecchi incarichi senza invito restano storico, non sono
+accettati implicitamente e vanno revocati prima di sostituirli con un invito.
+
+Gli inviti sono notificati nell'account Lumio, non tramite email. Richiedono un
+account già esistente, scadono dopo 72 ore se pendenti e conservano un elenco
+immutabile di sezioni; dopo accettazione la scadenza dell'invito non revoca gli
+incarichi, che restano comunque limitati da edizione, revoche e futura finestra
+operativa. L'accettazione è registrata nel journal append-only con il vero
+attore, senza simulare una membership amministrativa. Inviti e journal hanno
+RLS amministrativa; il destinatario usa soltanto una proiezione SQL minima.
+
+Il calendario può essere configurato sulle bozze già salvate e sulle edizioni
+pubblicate. Nessuna data è ricavata da juryAt. Salvataggio e riapertura verificano
+versioni, fuso IANA e chiusura iscrizioni dopo lock org→edizione. La riapertura
+richiede una finestra precedente terminata e una nuova fine futura; non tocca
+inviti, revoche o manifest. concludedAt/finalizedAt sono blocchi riservati ai
+futuri flussi di conclusione/finalizzazione: nessuna API ordinaria può scriverli.
+`jury_calendar_current` è un fatto temporale riservato al proprietario SQL, non
+una capability di accesso; non verifica copie/rilascio e non concede autorizzazioni.
+
+- L'accettazione richiede email verificata e MFA abilitata del giurato. Non è un
+  nuovo ruolo globale su User e non implica membership amministrativa.
+- Qualunque iscrizione, anche incompleta, rende incompatibile il ruolo giurato
+  nell'intera edizione. Una partecipazione in un'altra edizione è distinta.
+- Le membership attuali concedono accesso amministrativo all'intera organizzazione:
+  un suo admin non può essere giurato di nessuna sua edizione. Il Super Admin non
+  ottiene permessi tenant impliciti. I controlli contrari bloccano anche nuove
+  membership (inclusa accettazione inviti) e iscrizioni di giurati già assegnati.
+  Lock organizzazione → edizione serializzano le operazioni concorrenti.
+- Revoca esplicita con versione attesa; nessun ripristino silenzioso. Una nuova
+  assegnazione dopo revoca riceve un altro ID e deve superare tutti i controlli.
+- Dopo la scadenza vengono proposte soltanto opere attive con numero di foto
+  entro i limiti dello snapshot e tutte le revisioni correnti in stato ready.
+  Una revisione mancante, pending, rejected o failed esclude l'intera opera.
+  Questo non equivale a invio definitivo, pagamento o ammissione FIAF.
+- L'organizzatore invia gli ID/versioni delle opere e le revisioni/posizioni
+  esattamente mostrate. Il server ricalcola la selezione; proprietà aggiuntive,
+  codici anonimi imposti, revisioni arbitrarie o liste obsolete sono rifiutati.
+- Un solo manifest immutabile per edizione in questo incremento: niente aggiunte,
+  sostituzioni, reset o nuovo congelamento. Il codice anonimo arriva dal database.
+  I riferimenti congelati non seguono `Photo.currentRevision`. Non sono riscritti
+  iscrizioni, revisioni edizioni, regole FIAF, originali o anteprime.
+- `state = frozen` è l'unico stato permesso: significa selezione preparata,
+  **non opere rilasciate alla giuria**. Nessuna generazione, lettura file, coda o
+  URL giuria. Anche il giurato assegnato non legge manifest, autori o originali.
+
+Il manifest conserva riferimenti interni necessari a FK e futura elaborazione;
+non è un DTO anonimo e non deve mai essere serializzato verso il giurato.
+I servizi di preparazione restituiscono dati amministrativi minimizzati senza
+identità degli autori, titoli, storage key o hash. Nessuna sessione viene
+autorizzata alla consultazione delle opere in B2.1: quei test HTTP appartengono
+a B2.3. Le API inviti sono invece verificate con sessioni reali, MFA, errori di
+salvataggio, origine e scadenza sessione.
+
+Limiti: nessun invio email degli inviti giuria, UI di selezione delle opere,
+rettifica del manifest o gestione
+di ex amministratori che abbiano già conosciuto identità. Revocare permessi non
+cancella conoscenze pregresse. I conflitti sono verificati sull'account collegato
+alla persona; non identificano automaticamente lo stesso individuo che usi più
+account. La preparazione richiede un'organizzazione attiva e un'edizione pubblicata;
+le edizioni archiviate non sono modificabili attraverso questi servizi.
+Le credenziali backend/migrator restano fidate,
+come nel modello RLS esistente; gli operatori possono effettuare manutenzione.
+La disponibilità effettiva dei file e l'integrità verranno verificate in B2.2,
+prima di qualunque futuro accesso. Account disabilitati/MFA rimossa e sessioni
+revocate dovranno essere rivalutati a ogni richiesta in B2.3.
+
+Prossime dipendenze: B2.2 prepara privatamente copie B1 delle sole revisioni
+congelate, con stato/ricetta e retry; B2.3 abilita la consultazione solo dopo
+rilascio esplicito di copie pronte e nuova verifica dei conflitti/assegnazioni.
+Le regole di risultati e premiazioni rimangono future. Tutto B2.1 funziona sui
+servizi locali esistenti, senza nuovi servizi o costi infrastrutturali aggiuntivi.
 
 ### B1 implementato: generatore isolato
 
@@ -136,9 +327,9 @@ come artista, GPS e numeri seriali. B1 prepara il solo generatore PNG descritto
 sopra; integrazione e costi in produzione richiedono ulteriori verifiche nella
 fase B. Nessuna riscrittura di originali o anteprime esistenti.
 
-Fase C: assegnazioni per edizione e rilascio con manifest delle revisioni congelate,
-isolati via autorizzazioni applicative e RLS. Le eventuali nuove tabelle/FK e la
-migrazione vanno motivate prima di implementarle. Nessuna identità dell'autore nei
+Le assegnazioni per sezione e il manifest sono ora preparati in B2.1. Il rilascio
+consultabile resta successivo e dovrà usare autorizzazioni applicative e RLS,
+senza concedere accesso automatico alle fotografie. Nessuna identità dell'autore nei
 contratti giuria: la ricongiunzione resta un'operazione amministrativa distinta,
 autorizzata e da progettare, senza svelamento automatico a fine valutazione.
 

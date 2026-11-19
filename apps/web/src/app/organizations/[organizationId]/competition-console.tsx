@@ -11,6 +11,7 @@ import {
   type EditionConfiguration,
 } from '../../../lib/competitions';
 import { EditionForm } from './edition-form';
+import { JurySettings } from '../jury-settings';
 import { CoverInput } from './cover-input';
 import { ContestCover } from '../../components/contest-cover';
 import { maxCoverBytes } from '../../../lib/contest-cover';
@@ -105,6 +106,7 @@ export function CompetitionConsole({
     configuration: EditionConfiguration;
   } | null>(null);
   const [history, setHistory] = useState<EditionRow | null>(null);
+  const [juryEdition, setJuryEdition] = useState<string | null>(null);
   const load = useCallback(async () => {
     const result = await call<{ contests: ContestRow[] }>(base);
     setContests(result.contests);
@@ -354,6 +356,16 @@ export function CompetitionConsole({
                     </Link>
                   )}
                   <button
+                    type="button"
+                    onClick={() =>
+                      setJuryEdition(
+                        juryEdition === edition.id ? null : edition.id,
+                      )
+                    }
+                  >
+                    Calendario e inviti giuria
+                  </button>
+                  <button
                     disabled={busy}
                     onClick={() => {
                       setEditingEdition({
@@ -420,6 +432,19 @@ export function CompetitionConsole({
                     </button>
                   )}
                 </div>
+                {juryEdition === edition.id && (
+                  <JurySettings
+                    key={`${edition.id}-${edition.version}`}
+                    organizationId={organizationId}
+                    editionId={edition.id}
+                    editionVersion={edition.version}
+                    status={edition.status}
+                    sections={
+                      editionSchema.parse(edition.revisions[0].configuration)
+                        .sections
+                    }
+                  />
+                )}
               </div>
             ))}
           </article>

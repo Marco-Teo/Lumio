@@ -2,6 +2,27 @@
 
 Questo registro descrive il lavoro fino a F3 locale e gli incrementi FIAF 2027. Le funzionalità future sono indicate separatamente.
 
+## Anonimato giuria — B2.1 preparazione server
+
+Completati inviti nell'account per edizione e sezioni, accettazione verificata
+con MFA e revoche auditate. Gli inviti pendenti non creano incarichi; l'attivazione
+diretta è revocata. Nuovo journal di accettazione senza membership amministrativa
+fittizia. Calendario operativo versionato con fuso IANA, proroga, riapertura
+esplicita e blocchi di conclusione/finalizzazione per i flussi futuri.
+UI minima con avviso concordato sempre visibile, date obbligatorie, conseguenze
+delle modifiche e conservazione dei dati su errori/conflitti. Nessun invio email
+degli inviti, endpoint fotografico, motore voto o finalizzazione dei risultati.
+
+Assegnazioni revocabili per sezione ad account esistenti verificati con MFA,
+incompatibilità con amministrazione del tenant e partecipazione nell'intera
+edizione, inclusi controlli contrari e concorrenti su membership/iscrizioni.
+Selezione esplicita delle opere complete dopo scadenza e manifest immutabile
+delle revisioni correnti validate, senza modificare storico o originali.
+Migrazioni 15 e 16 additive con FK composite, RLS forzata, capability ristrette e
+audit atomico. Nessun accesso alle opere, derivato persistente o nuovo job.
+`frozen` non equivale a opere disponibili per la valutazione. Documentazione e
+test distinguono le fondamenta dai futuri accessi B2.2/B2.3.
+
 ## Anonimato giuria — B1 isolato
 
 Aggiunto un generatore non integrato di PNG sRGB a risoluzione originale, con

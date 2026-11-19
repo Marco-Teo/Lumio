@@ -22,6 +22,12 @@ model User {
   person           Person?
   memberships      OrganizationMembership[]
   platformRoles    PlatformRole[]
+  juryAssignments JuryAssignment[] @relation("JuryJuror")
+  juryAssignmentsCreated JuryAssignment[] @relation("JuryCreator")
+  juryReleases JuryRelease[]
+  juryInvitations JuryInvitation[] @relation("JuryInviteRecipient")
+  juryInvitationsCreated JuryInvitation[] @relation("JuryInviteCreator")
+  juryInvitationEvents JuryInvitationEvent[]
 
   @@map("user")
 }
@@ -221,6 +227,8 @@ model Contest {
 }
 
 model Edition {
+  juryInvitations JuryInvitation[]
+  juryCalendar JuryCalendar?
   id String @id @default(uuid())
   organizationId String
   contestId String
@@ -240,6 +248,8 @@ model Edition {
 }
 
 model Section {
+  juryAssignments JuryAssignment[]
+  juryWorks JuryReleaseWork[]
   id String @id @default(uuid())
   organizationId String
   editionId String
@@ -260,6 +270,7 @@ model Section {
 }
 
 model EditionRevision {
+  juryReleases JuryRelease[]
   id String @id @default(uuid())
   organizationId String
   editionId String
@@ -302,6 +313,7 @@ model Registration {
 }
 
 model Entry {
+  juryWorks JuryReleaseWork[]
   id String @id @default(uuid())
   organizationId String
   registrationId String
@@ -335,6 +347,7 @@ model Photo {
 }
 
 model PhotoRevision {
+  juryPhotos JuryReleasePhoto[]
   id String @id @default(uuid())
   organizationId String
   registrationId String
@@ -380,4 +393,123 @@ model RegistrationEvent {
   registration Registration @relation(fields: [organizationId, registrationId], references: [organizationId, id], onDelete: Restrict)
   @@index([organizationId, registrationId, createdAt])
   @@map("registration_event")
+}
+
+model JuryAssignment {
+  id String @id @default(uuid())
+  organizationId String
+  editionId String
+  sectionCode String
+  jurorUserId String
+  createdByUserId String
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  revokedAt DateTime?
+  invitationId String?
+  invitation JuryInvitation? @relation(fields: [organizationId, editionId, jurorUserId, invitationId], references: [organizationId, editionId, recipientUserId, id], onDelete: Restrict)
+  section Section @relation(fields: [organizationId, editionId, sectionCode], references: [organizationId, editionId, code], onDelete: Restrict)
+  juror User @relation("JuryJuror", fields: [jurorUserId], references: [id], onDelete: Restrict)
+  creator User @relation("JuryCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  @@index([jurorUserId, editionId], map: "jury_assignment_juror")
+  // Active-only uniqueness is maintained by the partial SQL index.
+  @@map("jury_assignment")
+}
+
+model JuryRelease {
+  id String @id @default(uuid())
+  organizationId String
+  editionId String @unique
+  editionVersion Int
+  createdByUserId String
+  state String @default("frozen")
+  createdAt DateTime @default(now())
+  revision EditionRevision @relation(fields: [organizationId, editionId, editionVersion], references: [organizationId, editionId, version], onDelete: Restrict)
+  creator User @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
+  works JuryReleaseWork[]
+  @@unique([organizationId, editionId, id])
+  @@map("jury_release")
+}
+
+model JuryReleaseWork {
+  releaseId String
+  organizationId String
+  editionId String
+  registrationId String
+  entryId String
+  entryVersion Int
+  sectionCode String
+  anonymousCode String
+  release JuryRelease @relation(fields: [organizationId, editionId, releaseId], references: [organizationId, editionId, id], onDelete: Restrict)
+  entry Entry @relation(fields: [organizationId, registrationId, entryId], references: [organizationId, registrationId, id], onDelete: Restrict)
+  section Section @relation(fields: [organizationId, editionId, sectionCode], references: [organizationId, editionId, code], onDelete: Restrict)
+  photos JuryReleasePhoto[]
+  @@id([releaseId, entryId])
+  @@unique([releaseId, anonymousCode])
+  @@unique([organizationId, registrationId, releaseId, entryId])
+  @@map("jury_release_work")
+}
+
+model JuryReleasePhoto {
+  releaseId String
+  organizationId String
+  registrationId String
+  entryId String
+  position Int
+  revisionId String
+  work JuryReleaseWork @relation(fields: [organizationId, registrationId, releaseId, entryId], references: [organizationId, registrationId, releaseId, entryId], onDelete: Restrict)
+  revision PhotoRevision @relation(fields: [organizationId, registrationId, revisionId], references: [organizationId, registrationId, id], onDelete: Restrict)
+  @@id([releaseId, entryId, position])
+  @@unique([releaseId, revisionId])
+  @@map("jury_release_photo")
+}
+
+model JuryInvitation {
+  id String @id @default(uuid())
+  organizationId String
+  editionId String
+  recipientUserId String
+  createdByUserId String
+  sections Json
+  status String @default("pending")
+  version Int @default(1)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt DateTime @db.Timestamptz(3)
+  acceptedAt DateTime? @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  edition Edition @relation(fields: [organizationId, editionId], references: [organizationId, id], onDelete: Restrict)
+  recipient User @relation("JuryInviteRecipient", fields: [recipientUserId], references: [id], onDelete: Restrict)
+  creator User @relation("JuryInviteCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  assignments JuryAssignment[]
+  events JuryInvitationEvent[]
+  @@unique([organizationId, editionId, recipientUserId, id])
+  @@unique([organizationId, id])
+  @@index([recipientUserId, status], map: "jury_invitation_recipient")
+  @@map("jury_invitation")
+}
+
+model JuryInvitationEvent {
+  id String @id @default(uuid())
+  organizationId String
+  invitationId String
+  actorUserId String
+  action String
+  version Int
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  invitation JuryInvitation @relation(fields: [organizationId, invitationId], references: [organizationId, id], onDelete: Restrict)
+  actor User @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+  @@map("jury_invitation_event")
+}
+
+model JuryCalendar {
+  editionId String @id
+  organizationId String
+  version Int
+  startsAt DateTime @db.Timestamptz(3)
+  endsAt DateTime @db.Timestamptz(3)
+  timeZone String
+  concludedAt DateTime? @db.Timestamptz(3)
+  finalizedAt DateTime? @db.Timestamptz(3)
+  edition Edition @relation(fields: [organizationId, editionId], references: [organizationId, id], onDelete: Restrict)
+  @@unique([organizationId, editionId])
+  @@map("jury_calendar")
 }

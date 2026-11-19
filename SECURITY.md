@@ -31,9 +31,9 @@ La Fase A dell'anonimato prepara una proiezione a campi ammessi esplicitamente,
 senza identità, ID interni, testo libero o URL. Il codice anonimo esistente non
 diventa una credenziale e non viene esposto nelle API partecipante. Nessun nuovo
 permesso, endpoint o accesso ai file: l'isolamento della futura giuria resta da
-implementare. Sono confermati rilascio esplicito dopo scadenza e incompatibilità
-fra accesso ai partecipanti e giuria nella stessa edizione; queste decisioni non
-sono ancora controlli eseguibili. Limiti e fasi: [ANONYMITY.md](ANONYMITY.md).
+implementare. B2.1 controlla ora incompatibilità fra accesso ai partecipanti e
+incarichi giuria e congelamento esplicito dopo scadenza. Il rilascio consultabile
+rimane futuro. Limiti e fasi: [ANONYMITY.md](ANONYMITY.md).
 Per le fasi successive sono confermate premiazioni nascoste/pubbliche controllate
 dall'organizzatore e pubblicazione dei soli nomi dei vincitori autorizzati per
 tutti, giurati inclusi. Non concede la mappatura completa autore-opera; nessuno
@@ -52,6 +52,37 @@ SMTP ammesso solo verso Mailpit locale. Produzione richiede APP_URL HTTPS e SES 
 Credenziali casuali generate localmente; configurazioni .env ignorate da Git. Credenziali admin e migrazioni escluse dal file ambiente web. Nessun token, password, URL email o segreto MFA nei log applicativi. Il logger auth è disabilitato; l'osservabilità operativa dettagliata resta da aggiungere.
 
 ## Test e limitazioni
+
+B2.1 prepara inviti, calendario, incarichi per sezione e manifest, senza aprire consultazioni.
+L'accettazione richiede account verificato/MFA e assenza di membership admin
+nell'organizzazione o iscrizioni in tutta l'edizione. Trigger controllano anche
+il percorso inverso e l'accettazione degli inviti admin, con lock coerenti.
+Le nuove tabelle hanno RLS forzata, sola lettura amministrativa, nessuna scrittura
+diretta app e nessun grant worker/PUBLIC. Capability con search_path fisso
+ricontrollano permessi/versione e scrivono audit nella stessa transazione.
+Gli helper che leggono opere private non sono eseguibili dal runtime.
+
+`frozen` non significa accesso giuria: non ci sono endpoint fotografici, URL
+o letture file nuovi. I candidati sono proiezioni amministrative senza identità degli autori;
+i manifest contengono ID privati e non vanno serializzati alla giuria. Il futuro
+ingresso HTTP dovrà leggere una sessione realmente valida, verificare MFA,
+revoca, conflitti e rilascio a ogni accesso, senza affidarsi agli ID o ai GUC.
+Le credenziali runtime restano fidate. Nessuna promessa di cancellare conoscenze
+pregresse, firme visive o informazioni già conosciute da ex amministratori.
+
+Le API inviti e calendario B2.1 verificano sessione Better Auth revocabile e
+Origin sulle mutazioni; MFA è richiesta per amministrazione e accettazione.
+La lettura della propria casella inviti richiede email verificata ma non concede
+incarichi. Gli inviti sono in-app, legati all'account e all'edizione, senza token
+o link bearer; le 72 ore riguardano soltanto la validità dell'invito pendente.
+Nuove sezioni richiedono un nuovo invito. Le proiezioni per i destinatari non
+contengono manifest, autori o percorsi. L'accettazione ha audit separato con attore
+reale senza assegnare membership. Il vecchio EXECUTE per attivare direttamente
+un incarico è revocato. I marker di finalizzazione/conclusione non sono input API.
+Le verifiche calendario sono fatti temporali, non un'autorizzazione di accesso:
+B2.3 dovrà combinarle con copie pronte, rilascio, incarichi accettati e conflitti.
+I test verificano anche richieste in attesa di lock oltre la scadenza, senza
+affidarsi al timestamp iniziale della transazione o a pulizie programmate.
 
 E2E per verifica email, reset, revoca, TOTP, codici di recupero monouso, MFA obbligatoria, accesso tenant negato, sessione invalida, CSRF e rate limit. I trace di test possono contenere credenziali sintetiche: non eseguire gli E2E contro dati reali.
 

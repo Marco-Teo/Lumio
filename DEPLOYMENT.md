@@ -103,3 +103,30 @@ Dopo il primo salvataggio, il vecchio web con schema strict non legge il nuovo
 campo; dopo la pubblicazione, il vecchio worker ignorerebbe la policy. Sospendere
 le operazioni interessate e usare un fix compatibile con gli snapshot esistenti:
 non rimuovere il campo, non riscrivere snapshot e non tornare al decoder precedente.
+
+## Upgrade B2.1 — preparazione giuria
+
+Nessun servizio, segreto, volume o nuova configurazione del worker. Applicare
+`202611190015_jury_foundations`, `202611190016_jury_invitations_calendar` e
+`202611190017_jury_assignment_revocation` con
+migrator sul database autorizzato, verificare le sette tabelle con RLS forzata e le capability (proprietario migrator,
+search_path fisso, EXECUTE non pubblico, nessun nuovo grant worker), generare
+il client Prisma e solo dopo aggiornare il web. In questa sessione la migrazione
+è stata provata soltanto su lumio_test e database temporanei di verifica.
+
+Il codice aggiunge solo API/UI per inviti e calendario, non consultazioni delle
+opere. La seconda migrazione revoca l'EXECUTE della vecchia attivazione diretta:
+non distribuire il solo codice della base B2.1 che la usava. Lo stato frozen
+prepara i riferimenti immutabili e non distribuisce file. Gli inviti sono
+notificati nell'account, non tramite email: non serve configurare un trasporto.
+Non avviare B1 nel worker attuale come conseguenza di questo aggiornamento.
+Prima di B2.2 restano necessarie misure di memoria, spazio e concorrenza.
+Localmente si riutilizzano PostgreSQL, Redis e Mailpit esistenti a 0 € di costi
+infrastrutturali aggiuntivi; database e audit occupano comunque spazio locale.
+
+Rollback applicativo: è possibile tornare al web precedente lasciando installata
+la migrazione additiva. I nuovi trigger continuano a impedire conflitti di ruolo
+anche nei vecchi percorsi di accettazione invito/iscrizione. Non rimuovere tabelle,
+trigger o FK dopo la creazione di incarichi/manifest e non cancellare manifest
+per annullare una selezione: le rettifiche richiedono un futuro flusso versionato.
+Nessuna migrazione o distribuzione automatica su sviluppo/produzione.

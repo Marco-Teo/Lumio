@@ -1,0 +1,412 @@
+'use client';
+import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
+import {
+  calendarInstant,
+  zonedCalendarInput,
+  juryCalendarInput,
+} from '../../lib/jury-calendar';
+
+type Calendar = {
+  version: number;
+  startsAt: string;
+  endsAt: string;
+  timeZone: string;
+  finalized: boolean;
+  concluded: boolean;
+};
+type Overview = {
+  calendar: Calendar | null;
+  invitations: {
+    id: string;
+    version: number;
+    sections: string[];
+    status: string;
+    recipientEmail: string;
+    expiresAt: string;
+  }[];
+  assignments: {
+    id: string;
+    version: number;
+    sectionCode: string;
+    revoked: boolean;
+    invitationId: string | null;
+  }[];
+};
+async function request<T>(url: string, body?: unknown): Promise<T> {
+  const response = await fetch(
+    url,
+    body
+      ? {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        }
+      : undefined,
+  );
+  const result = await response.json();
+  if (!response.ok)
+    throw new Error(result.message ?? 'Operazione non riuscita.');
+  return result as T;
+}
+export function JurySettings({
+  organizationId,
+  editionId,
+  editionVersion,
+  status,
+  sections,
+}: {
+  organizationId: string;
+  editionId: string;
+  editionVersion: number;
+  status: string;
+  sections: { code: string; name: string }[];
+}) {
+  const base = `/api/v1/organizations/${organizationId}/jury/${editionId}`;
+  const uid = useId();
+  const [data, setData] = useState<Overview | null>(null);
+  const [saved, setSaved] = useState<Calendar | null>(null);
+  const [start, setStart] = useState(''),
+    [end, setEnd] = useState(''),
+    [zone, setZone] = useState('Europe/Rome');
+  const [email, setEmail] = useState(''),
+    [codes, setCodes] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState(''),
+    [message, setMessage] = useState('');
+  const load = useCallback(
+    async (reset = false) => {
+      const result = await request<Overview>(base);
+      setData(result);
+      if (reset) {
+        setSaved(result.calendar);
+        setZone(result.calendar?.timeZone ?? 'Europe/Rome');
+        setStart(
+          result.calendar
+            ? zonedCalendarInput(
+                result.calendar.startsAt,
+                result.calendar.timeZone,
+              )
+            : '',
+        );
+        setEnd(
+          result.calendar
+            ? zonedCalendarInput(
+                result.calendar.endsAt,
+                result.calendar.timeZone,
+              )
+            : '',
+        );
+      }
+    },
+    [base],
+  );
+  useEffect(() => {
+    void load(true).catch(() =>
+      setError('Impossibile caricare la preparazione della giuria.'),
+    );
+  }, [load]);
+  const dirty =
+    data &&
+    (zone !== (saved?.timeZone ?? 'Europe/Rome') ||
+      start !==
+        (saved ? zonedCalendarInput(saved.startsAt, saved.timeZone) : '') ||
+      end !== (saved ? zonedCalendarInput(saved.endsAt, saved.timeZone) : ''));
+  const disabled =
+    busy ||
+    !data ||
+    status === 'archived' ||
+    !!saved?.finalized ||
+    !!saved?.concluded;
+  async function perform(operation: string, input: unknown, reset = false) {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      const result = await request<{ version?: number }>(base, {
+        operation,
+        data: input,
+      });
+      if (operation === 'calendar' && typeof result.version === 'number') {
+        const confirmed = juryCalendarInput.parse(input);
+        setSaved({
+          version: result.version,
+          startsAt: confirmed.startsAt,
+          endsAt: confirmed.endsAt,
+          timeZone: confirmed.timeZone,
+          concluded: false,
+          finalized: false,
+        });
+      }
+      setMessage('Operazione confermata dal server.');
+      try {
+        await load(reset);
+      } catch {
+        setMessage(
+          'Operazione salvata. Ricarica la pagina per aggiornare i dati.',
+        );
+      }
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : 'Servizio non disponibile. La scelta locale è conservata.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function save(operation: 'save' | 'reopen') {
+    try {
+      const startsAt =
+          saved &&
+          zone === saved.timeZone &&
+          start === zonedCalendarInput(saved.startsAt, zone)
+            ? saved.startsAt
+            : calendarInstant(start, zone),
+        endsAt =
+          saved &&
+          zone === saved.timeZone &&
+          end === zonedCalendarInput(saved.endsAt, zone)
+            ? saved.endsAt
+            : calendarInstant(end, zone);
+      if (
+        operation === 'reopen' &&
+        !window.confirm(
+          'Riaprire esplicitamente le votazioni di questa edizione? L’operazione sarà registrata e non ripristinerà incarichi revocati.',
+        )
+      )
+        return;
+      await perform(
+        'calendar',
+        {
+          editionVersion,
+          version: saved?.version ?? 0,
+          startsAt,
+          endsAt,
+          timeZone: zone,
+          operation,
+        },
+        true,
+      );
+    } catch (cause) {
+      setMessage('');
+      setError(cause instanceof Error ? cause.message : 'Controlla le date.');
+    }
+  }
+  function invite(event: FormEvent) {
+    event.preventDefault();
+    void perform('invite', { editionVersion, email, sections: codes });
+  }
+  return (
+    <section className="jury-settings" aria-label="Calendario e inviti giuria">
+      <h3>Calendario e inviti giuria</h3>
+      <p>
+        Calendario operativo separato dalla configurazione pubblicata.
+        Consultazione delle opere e motore di voto non sono ancora disponibili.
+      </p>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save('save');
+        }}
+      >
+        <fieldset
+          disabled={disabled}
+          aria-describedby={`${uid}-notice ${uid}-dates`}
+        >
+          <legend>Date delle votazioni</legend>
+          <label>
+            Fuso orario IANA
+            <input
+              value={zone}
+              onChange={(event) => setZone(event.target.value)}
+              required
+              placeholder="Europe/Rome"
+            />
+          </label>
+          <p>
+            Fuso orario delle votazioni:{' '}
+            <strong>{zone || 'da indicare'}</strong>
+          </p>
+          <label>
+            Inizio votazioni
+            <input
+              type="datetime-local"
+              value={start}
+              onChange={(event) => setStart(event.target.value)}
+              required
+            />
+          </label>
+          <label>
+            Fine votazioni
+            <input
+              type="datetime-local"
+              value={end}
+              onChange={(event) => setEnd(event.target.value)}
+              required
+            />
+          </label>
+          <p id={`${uid}-dates`}>
+            Inizio e fine votazioni sono obbligatori prima di aprire la fase di
+            giudizio. Inizio incluso, fine esclusa.
+          </p>
+          {dirty && <p role="status">Modifiche non salvate al calendario.</p>}
+          {saved && (
+            <p>
+              Salvato:{' '}
+              {zonedCalendarInput(saved.startsAt, saved.timeZone).replace(
+                'T',
+                ' ',
+              )}{' '}
+              →{' '}
+              {zonedCalendarInput(saved.endsAt, saved.timeZone).replace(
+                'T',
+                ' ',
+              )}{' '}
+              ({saved.timeZone}), versione {saved.version}.
+            </p>
+          )}
+          {dirty && saved && (
+            <p>
+              Nuova fine proposta: {end.replace('T', ' ') || 'da indicare'} (
+              {zone}). Anticiparla riduce il periodo di accesso e voto;
+              posticiparla estende quello dei soli giurati ancora autorizzati.
+              Se le votazioni sono già chiuse, serve una riapertura esplicita.
+            </p>
+          )}
+          <button disabled={disabled}>Salva calendario</button>
+          {saved && (
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => void save('reopen')}
+            >
+              Riapri esplicitamente le votazioni
+            </button>
+          )}
+        </fieldset>
+      </form>
+      <aside id={`${uid}-notice`} className="publication-feedback">
+        <h4>Cosa succede alla fine delle votazioni?</h4>
+        <p>
+          La data di fine votazioni determina la chiusura automatica della fase
+          di giudizio di questa edizione.
+        </p>
+        <p>
+          Dopo questa scadenza, i giurati non potranno più accedere alle opere
+          riservate alla giuria, inserire nuovi voti o modificare quelli già
+          espressi.
+        </p>
+        <p>
+          Se necessario, potrai prorogare il periodo di votazione. Ogni modifica
+          sarà registrata.
+        </p>
+        <p>
+          La chiusura delle votazioni non pubblica automaticamente i risultati:
+          sarai tu a decidere quando renderli pubblici.
+        </p>
+      </aside>
+      <p>
+        La fine delle votazioni non conclude automaticamente l’edizione e non
+        archivia il concorso. La pubblicazione dei risultati è un’operazione
+        distinta e futura.
+      </p>
+      {saved?.finalized && (
+        <p>Risultati finalizzati: nessuna riapertura ordinaria.</p>
+      )}
+      {status === 'published' ? (
+        <form onSubmit={invite}>
+          <h4>Invita un giurato</h4>
+          <p>
+            L’invito compare nell’account Lumio del destinatario e scade dopo 72
+            ore. Non viene inviata un’email. Le sezioni saranno accettate
+            insieme, senza privilegi sull’organizzazione.
+          </p>
+          <label>
+            Email dell’account Lumio
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              disabled={busy}
+            />
+          </label>
+          <fieldset disabled={busy}>
+            <legend>Sezioni da invitare</legend>
+            {sections.map((s) => (
+              <label key={s.code}>
+                <input
+                  type="checkbox"
+                  checked={codes.includes(s.code)}
+                  onChange={(e) =>
+                    setCodes(
+                      e.target.checked
+                        ? [...codes, s.code]
+                        : codes.filter((c) => c !== s.code),
+                    )
+                  }
+                />
+                {s.name} ({s.code})
+              </label>
+            ))}
+          </fieldset>
+          <button disabled={busy || !data || codes.length === 0}>
+            Crea invito giuria
+          </button>
+        </form>
+      ) : (
+        <p>Gli inviti sono disponibili dopo la pubblicazione dell’edizione.</p>
+      )}
+      {data?.invitations.map((i) => (
+        <p key={i.id}>
+          {i.recipientEmail} — {i.sections.join(', ')} —{' '}
+          {i.status === 'expired' ? 'Scaduto' : i.status}
+          {i.status !== 'revoked' && (
+            <button
+              disabled={busy}
+              onClick={() => {
+                if (
+                  window.confirm(
+                    'Revocare l’invito e tutti gli incarichi collegati?',
+                  )
+                )
+                  void perform('revokeInvitation', {
+                    editionVersion,
+                    invitationId: i.id,
+                    version: i.version,
+                  });
+              }}
+            >
+              Revoca invito {i.recipientEmail}
+            </button>
+          )}
+        </p>
+      ))}
+      {data?.assignments
+        .filter((a) => !a.revoked)
+        .map((a) => (
+          <p key={a.id}>
+            Incarico {a.sectionCode}
+            {!a.invitationId && ' — nessuna accettazione, non operativo'}
+            <button
+              disabled={busy}
+              onClick={() => {
+                if (window.confirm('Revocare questo incarico?'))
+                  void perform('revokeAssignment', {
+                    editionVersion,
+                    assignmentId: a.id,
+                    version: a.version,
+                  });
+              }}
+            >
+              Revoca incarico {a.sectionCode}
+            </button>
+          </p>
+        ))}
+      {error && <p role="alert">{error}</p>}
+      {message && <p role="status">{message}</p>}
+    </section>
+  );
+}

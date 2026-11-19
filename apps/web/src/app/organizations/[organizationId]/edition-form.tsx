@@ -620,6 +620,12 @@ export function EditionForm({
         >
           <legend>Date</legend>
           <p>
+            La data giuria qui sotto è un riferimento del regolamento, non la
+            finestra di voto. Dopo il primo salvataggio della bozza, usa
+            «Calendario e inviti giuria» nell’elenco edizioni per configurare
+            inizio, fine e fuso delle votazioni.
+          </p>
+          <p>
             Le date sono mostrate nell’ora locale del tuo dispositivo e salvate
             in UTC.
           </p>

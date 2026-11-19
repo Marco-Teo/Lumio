@@ -15,7 +15,7 @@ può ora richiedere correzioni prima della pubblicazione; la lettura resta invar
 
 PostgreSQL **18.6** locale/CI e Prisma **7.10.1**. Tabelle auth: user, session, account, verification, twoFactor. Tabelle foundation: person, organization, organization_membership, platform_role, audit_event.
 
-User e Person sono distinti: userId della persona è opzionale e univoco; un trigger crea la persona dell'account nuovo nella stessa transazione. Da F2, Person conserva il profilo e Registration l'iscrizione a una specifica revisione di edizione. I giurati non sono ancora modellati.
+User e Person sono distinti: userId della persona è opzionale e univoco; un trigger crea la persona dell'account nuovo nella stessa transazione. Da F2, Person conserva il profilo e Registration l'iscrizione a una specifica revisione di edizione. B2.1 modella incarichi giuria per sezione, senza accessi fotografici.
 
 Organization ha nome, slug univoco, contatto e stato active/suspended. Le membership foundation hanno ruolo admin; non esiste un ruolo fisso su User. PlatformRole è distinto, limitato a super_admin e non assegnabile dal runtime.
 
@@ -27,13 +27,13 @@ AuditEvent collega attore, membership e organizzazione. Una FK composita impedis
 - lumio_app: runtime senza superuser, BYPASSRLS, proprietà delle tabelle o facoltà di assegnare privilegi piattaforma. Il provisioning organizzativo passa da policy specifiche per Super Admin autenticati con MFA.
 - ADMIN_DATABASE_URL: solo per bootstrap locale e test con database temporanei.
 
-pnpm db:provision crea i ruoli e assegna lo schema al migrator; richiede privilegi amministrativi. pnpm db:migrate applica tredici migrazioni: quattro foundation/provisioning, due F1, due F2, una per le copertine, una per i concorsi in scadenza, due per opere/fotografie e relativi vincoli e una per i titoli fotografici. Le policy e i vincoli SQL aggiuntivi sono mantenuti esplicitamente nelle migrazioni, non da db push.
+pnpm db:provision crea i ruoli e assegna lo schema al migrator; richiede privilegi amministrativi. pnpm db:migrate applica diciassette migrazioni: quattro foundation/provisioning, due F1, due F2, una per le copertine, una per i concorsi in scadenza, due per opere/fotografie e relativi vincoli, una per i titoli fotografici, una per il contesto FIAF e tre per le fondamenta giuria, inviti, calendario e correzione della revoca. Le policy e i vincoli SQL aggiuntivi sono mantenuti esplicitamente nelle migrazioni, non da db push.
 
 Il seed è ripetibile, vietato in NODE_ENV=production e privo di password demo. Il test di migrazione prova l'intera sequenza da database vuoto e rimuove solo il database temporaneo generato dal test.
 
 ## Pianificato
 
-Entry, Photo, PhotoRevision, MediaAsset, pagamenti e giuria. Backup e restore gestiti saranno verificati prima del pilota remoto.
+Asset dedicati alla giuria, rilascio consultabile, pagamenti e valutazioni. Entry, Photo e PhotoRevision sono già implementati in F3; B2.1 aggiunge incarichi e manifest senza accessi giuria. Backup e restore gestiti saranno verificati prima del pilota remoto.
 
 ## Aggiunte F0.3
 
@@ -90,3 +90,48 @@ L'assegnazione del job è garantita dal processore fidato, non dalla funzione:
 con credenziali worker un chiamante può scegliere GUC coerenti per qualunque
 revisione pending. Il test con due tenant reali distingue questo confine dal
 rifiuto di un identificativo non corrispondente al contesto transazionale.
+
+## Migrazione 15 — preparazione giuria B2.1
+
+`202611190015_jury_foundations` aggiunge soltanto tabelle/funzioni/trigger: nessun
+backfill, cambio degli snapshot o nuovo grant sulle tabelle delle fotografie.
+Prisma rappresenta JuryAssignment, JuryRelease, JuryReleaseWork e JuryReleasePhoto.
+Gli ID sezioni di bozza non vengono usati: FK sul codice della sezione pubblicata.
+FK composite legano manifest, opere e revisioni alla stessa organizzazione.
+
+RLS forzata: app può soltanto leggere queste tabelle come admin tenant con MFA;
+nessuna policy giurati, nessun privilegio worker. Scritture solo attraverso quattro
+capability SECURITY DEFINER con EXECUTE app, non PUBLIC; gli helper e il trigger
+non sono eseguibili direttamente dal runtime. Proprietario e manutenzione restano
+lumio_migrator. Versione attesa, lock org→edizione, unicità attiva degli incarichi,
+vincoli e audit atomico proteggono anche i percorsi SQL alternativi.
+
+Gli incarichi attivi sono incompatibili con membership amministrative nel tenant
+e iscrizioni nell'edizione, anche aggiunte dopo l'assegnazione. Il congelamento
+valida di nuovo opere/foto correnti contro snapshot e stato ready. Il manifest
+non segue future revisioni; un solo manifest per edizione, stato solo frozen.
+Nessuna scrittura diretta, UPDATE o DELETE per app/worker. I dati interni del
+manifest non sono un contratto giuria e non devono essere esposti da API.
+
+## Migrazione 16 — inviti e calendario B2.1
+
+`202611190016_jury_invitations_calendar` è additiva, senza backfill di juryAt o
+riscrittura di dati. Aggiunge inviti con elenco sezioni, journal accettazioni e
+calendario separato con istanti timestamptz, fuso IANA e versioni. Assignment
+ha una FK composita facoltativa all'invito della stessa edizione/destinatario;
+le righe preesistenti senza invito non diventano accettazioni. EXECUTE della
+vecchia attivazione diretta è revocato all'app. App non ottiene scritture dirette
+e worker/PUBLIC non ottengono nuovi privilegi; tutte le tabelle hanno RLS forzata.
+
+Accettazione e revoca si serializzano su organizzazione/edizione/invito e
+ricontrollano identità, MFA, incompatibilità, versione, stato e scadenza dopo
+i lock. Solo l'accettazione inserisce incarichi per le sezioni esatte. La revoca
+dell'invito revoca anche gli incarichi collegati ancora attivi. L'accettazione
+è auditable nel journal con il vero destinatario, senza membership fittizie.
+La proiezione own_jury_invitations restituisce solo inviti dell'identità corrente,
+con nomi organizzazione/edizione, sezioni, stato e scadenza, senza dati delle opere.
+
+Le modifiche calendario e la riapertura usano versioni e clock_timestamp dopo
+i lock. concludedAt/finalizedAt sono marker protetti riservati a futuri flussi;
+il runtime ordinario non può impostarli. Il relativo controllo temporale non
+autorizza consultazione o voto: nessun rilascio di copie è implementato in B2.1.

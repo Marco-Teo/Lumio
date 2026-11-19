@@ -5,6 +5,7 @@ import { AccountControls } from './security';
 import Link from 'next/link';
 import { hasPlatformRole } from '../../server/platform';
 import { Icon } from '../components/ui-icon';
+import { JuryInvitations } from './jury-invitations';
 
 export default async function Account() {
   const session = await authentication().api.getSession({
@@ -52,6 +53,10 @@ export default async function Account() {
       </nav>
       <AccountControls
         twoFactorEnabled={session.user.twoFactorEnabled ?? false}
+      />
+      <JuryInvitations
+        verified={session.user.emailVerified}
+        mfa={session.user.twoFactorEnabled ?? false}
       />
     </main>
   );

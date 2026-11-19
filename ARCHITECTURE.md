@@ -24,13 +24,34 @@ Auth usa sessioni persistenti senza cookie cache. La persona distinta dall'accou
 
 withOrganization imposta utente e organizzazione in una transazione, verifica membership e stato active, e passa il solo client transazionale al caso d'uso. L'endpoint organizzazione richiede anche MFA; non espone un elenco globale.
 
-## Decisioni pianificate
+## Fondamenta giuria e sviluppi successivi
+
+B2.1 aggiunge servizi amministrativi server in `server/jury/preparation.ts` e
+quattro tabelle private per incarichi per sezione e manifest immutabili delle
+revisioni selezionate dopo la scadenza. Le mutazioni usano capability SQL
+ristrette, transazionali e auditate; i controlli contrari impediscono conflitti
+con nuove membership/iscrizioni. Nessun endpoint fotografico o lettura opere,
+derivato persistente, job o integrazione di B1. Lo stato frozen non è un rilascio.
+Dettagli e limiti: [ANONYMITY.md](ANONYMITY.md).
+
+Il completamento B2.1 (migrazione 16) aggiunge inviti nell'account per edizione
+con elenco esatto di sezioni, accettazione esplicita e incarichi separati solo
+dopo accettazione. Non si inviano email né si ereditano permessi. L'accettazione
+ha un journal append-only dedicato: il destinatario non ha una membership admin
+da associare all'audit amministrativo. Il vecchio grant di attivazione diretta
+è revocato. Il calendario operativo ha fuso IANA, versione, audit e riapertura
+esplicita, separati dagli snapshot. Il calcolo temporale usa clock_timestamp
+dopo i lock. Gli orari locali ambigui/inesistenti al cambio d'ora sono rifiutati.
+La UI minima è nella scheda edizione e nell'account; le API verificano sessione,
+Origin e MFA per mutazioni amministrative/accettazione. La consultazione futura
+sarà limitata alla finestra e richiederà anche copie pronte/rilascio: nessun
+fatto temporale concede da solo accesso. Nessun motore voto o risultati.
 
 La Fase A dell'anonimato riutilizza `Entry.anonymousCode` senza migrazioni. Un
 contratto puro in `lib/anonymous-work.ts` e una proiezione in `server/jury` limitano
 i dati a codice e posizioni. Non ci sono query o percorsi HTTP nuovi; proiettare
-dati non concede accesso. Assegnazioni, copie fotografiche dedicate e manifest
-di rilascio restano successivi, come descritto in [ANONYMITY.md](ANONYMITY.md).
+dati non concede accesso. Copie fotografiche dedicate e distribuzione autorizzata
+restano successive, come descritto in [ANONYMITY.md](ANONYMITY.md).
 
 La console /platform e il worker sono implementati. packages/jobs condivide contratti, protezione payload e trasporto email, effettivamente usati da web e worker. Il rate limiting attuale è in memoria e il deployment è limitato a una replica; prima di scalare occorre uno store condiviso.
 
