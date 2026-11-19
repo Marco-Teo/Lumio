@@ -2,6 +2,17 @@
 
 Questo registro descrive il lavoro fino a F3 locale e gli incrementi FIAF 2027. Le funzionalità future sono indicate separatamente.
 
+## Anonimato giuria — B2.2 copie private
+
+Comando amministrativo esplicito sul manifest congelato, copie PNG B1 private
+con ricetta e revisione immutabili, stato persistente e retry limitati. Coda
+BullMQ dedicata, un rendering globale alla volta, processo figlio con deadline
+e guardia RSS. Scrittura atomica senza sostituzione e controllo SHA-256.
+Migrazione 18 additiva con RLS forzata e capability ristrette; nessun cambiamento
+alle policy FIAF, agli originali o alle anteprime. Conteggi amministrativi e
+reinvio esplicito delle elaborazioni fallite. Il completamento non rilascia
+opere: accessi fotografici, autorizzazioni di consultazione e rilascio restano B2.3.
+
 ## Anonimato giuria — B2.1 preparazione server
 
 Completati inviti nell'account per edizione e sezioni, accettazione verificata

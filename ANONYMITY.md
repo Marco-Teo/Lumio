@@ -1,10 +1,61 @@
 # Anonimato verso la giuria
 
-Stato: **Fase A, B1 e B2.1 con inviti e calendario**. Non esistono ancora accessi
+Stato: **Fase A, B1, B2.1 e B2.2 copie private**. Non esistono ancora accessi
 alle opere, endpoint fotografici o interfacce di valutazione giuria. Esistono
 inviti nell'account, calendario amministrativo e manifest congelati, che non
 concedono letture alla giuria. La proiezione non viene restituita da
 alcuna API corrente. Originali, policy FIAF e dati storici rimangono invariati.
+
+Le sezioni sulle fasi A/B1/B2.1 descrivono i rispettivi incrementi. B2.2 integra
+ora B1 nel worker, esclusivamente per preparare copie private: vedere sotto.
+
+## B2.2 implementata — preparazione privata esplicita
+
+L'organizzatore verificato con MFA richiede la preparazione del manifest già
+congelato tramite «Prepara copie private». Congelamento e calendario non avviano
+rendering automaticamente. La capability SQL verifica tenant, edizione pubblicata,
+versione e manifest; crea un task per revisione/ricetta senza duplicati. I task
+falliti si riprovano con un comando separato e audit, senza toccare copie pronte.
+La UI mostra copie richieste, pronte, in elaborazione, in attesa e fallite.
+
+Il worker ottiene dalla capability solo il contesto della revisione presente nel
+manifest, non dal puntatore corrente della fotografia. Legge l'originale con limite
+di allocazione di 25 MiB e verifica lunghezza e SHA-256 prima di chiamare B1.
+Formato, orientamento, profondità e rimozione metadati restano quelli di B1:
+PNG sRGB alla risoluzione originale, senza EXIF/GPS/IPTC/XMP/ICC sorgente.
+Non viene rivalutata o modificata la policy FIAF dello snapshot già validato.
+
+Le copie usano `<tenant opaco>/jury/<asset UUID>` fuori da directory pubbliche.
+L'UUID asset è distinto dalla revisione e dal codice dell'opera. La nuova API
+amministrativa restituisce solo esito/conteggi: nessun file, URL, chiave, autore
+o contesto originale. `readMedia` non accetta il namespace `jury`.
+
+Scrittura su partial privato, sync del contenuto e hard link atomico senza
+sostituzione: niente file finale parziale. I retry verificano lunghezza e hash
+del file completo già presente. Fallimenti ordinari puliscono il partial; dopo
+un kill può rimanere un partial privato, rimosso al successivo tentativo nella
+stessa directory quando ha oltre dieci minuti. Nessun garbage collector elimina
+originali, anteprime o copie completate. File pronti e riferimenti congelati non
+sono sovrascritti dal runtime.
+
+`jury_image` è anche l'outbox persistente della coda dedicata: Redis non è la fonte
+dello stato. Claim con token, lease di due minuti e massimo cinque tentativi;
+la scadenza di un claim permette recupero dopo crash e invalida il vecchio token.
+Ogni retry amministrativo incrementa la generazione, senza riattivare vecchi job.
+Un indice parziale e un lock SQL limitano a uno i claim in elaborazione anche con
+più processi worker. B1 gira in un figlio senza credenziali DB/Redis, deadline di
+30 secondi (kill dal genitore a 35), guardia RSS campionata a 768 MiB. Questa è
+una protezione operativa, non un limite di memoria imposto dal sistema operativo.
+La risposta IPC è accettata dopo la chiusura e la pulizia dell'albero del figlio;
+il controllo globale riguarda i claim validi, non garantisce un tetto fisico in
+caso di sospensioni/partizioni oltre il lease. Vedere SECURITY.md per i limiti.
+
+«Preparazione completata» significa che ogni riferimento richiesto ha un task
+ready con integrità verificata alla scrittura. Non è un rilascio né una prova
+perpetua di disponibilità del volume: B2.3 dovrà ricontrollare file e integrità
+prima del rilascio e applicare autorizzazione ad ogni richiesta fotografica.
+Rilascio esplicito, finestra, assegnazione accettata/MFA, revoche e conclusione
+restano controlli distinti; nessun endpoint giurato viene introdotto in B2.2.
 
 ## Implementato e riutilizzato
 

@@ -15,6 +15,16 @@ type Calendar = {
   concluded: boolean;
 };
 type Overview = {
+  preparation: {
+    frozen: boolean;
+    required: number;
+    ready: number;
+    processing: number;
+    failed: number;
+    pending: number;
+    complete: boolean;
+    released: boolean;
+  };
   calendar: Calendar | null;
   invitations: {
     id: string;
@@ -205,6 +215,83 @@ export function JurySettings({
         Calendario operativo separato dalla configurazione pubblicata.
         Consultazione delle opere e motore di voto non sono ancora disponibili.
       </p>
+      {data?.preparation && (
+        <section aria-label="Preparazione privata delle copie giuria">
+          <h4>Copie private per la giuria</h4>
+          <p>
+            La preparazione usa soltanto le revisioni congelate. Non rilascia le
+            opere e non concede accesso alla giuria.
+          </p>
+          <p aria-live="polite">
+            Richieste: {data.preparation.required}; pronte:{' '}
+            {data.preparation.ready}; in elaborazione:{' '}
+            {data.preparation.processing}; in attesa: {data.preparation.pending}
+            ; fallite: {data.preparation.failed}.
+          </p>
+          {data.preparation.complete && (
+            <p>
+              Preparazione completata. Il rilascio esplicito non è ancora
+              disponibile.
+            </p>
+          )}
+          {!data.preparation.frozen && (
+            <p>Occorre prima un manifest congelato delle opere selezionate.</p>
+          )}
+          <button
+            type="button"
+            disabled={
+              busy || status !== 'published' || !data.preparation.frozen
+            }
+            onClick={() => {
+              if (
+                window.confirm(
+                  'Preparare le copie private delle revisioni congelate? Le immagini possono occupare molto spazio. Nessuna opera sarà rilasciata alla giuria.',
+                )
+              )
+                void perform('prepareImages', { editionVersion });
+            }}
+          >
+            Prepara copie private
+          </button>
+          {data.preparation.failed > 0 && (
+            <>
+              <p>
+                Alcune copie non sono state preparate. Verifica con il gestore
+                del sistema disponibilità degli originali, spazio e memoria
+                prima di riprovare.
+              </p>
+              <button
+                type="button"
+                disabled={busy || status !== 'published'}
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      'Riprovare le copie fallite senza modificare quelle già pronte?',
+                    )
+                  )
+                    void perform('prepareImages', {
+                      editionVersion,
+                      retryFailed: true,
+                    });
+                }}
+              >
+                Riprova copie fallite
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              void load().catch(() =>
+                setError('Impossibile aggiornare lo stato delle copie.'),
+              )
+            }
+          >
+            Aggiorna stato copie
+          </button>
+        </section>
+      )}
       <form
         onSubmit={(event) => {
           event.preventDefault();

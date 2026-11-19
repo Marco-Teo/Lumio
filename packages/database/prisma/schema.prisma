@@ -450,6 +450,7 @@ model JuryReleaseWork {
 }
 
 model JuryReleasePhoto {
+  images JuryImage[]
   releaseId String
   organizationId String
   registrationId String
@@ -460,7 +461,33 @@ model JuryReleasePhoto {
   revision PhotoRevision @relation(fields: [organizationId, registrationId, revisionId], references: [organizationId, registrationId, id], onDelete: Restrict)
   @@id([releaseId, entryId, position])
   @@unique([releaseId, revisionId])
+  @@unique([organizationId, releaseId, revisionId], map: "jury_photo_asset_source")
   @@map("jury_release_photo")
+}
+
+model JuryImage {
+  id String @id @default(dbgenerated("gen_random_uuid()::text"))
+  organizationId String
+  releaseId String
+  revisionId String
+  recipe String
+  status String @default("pending")
+  generation Int @default(1)
+  attempts Int @default(0)
+  token String?
+  leaseUntil DateTime? @db.Timestamptz(6)
+  nextAttemptAt DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  errorCode String?
+  sha256 String?
+  bytes Int?
+  width Int?
+  height Int?
+  bitDepth Int?
+  createdAt DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  source JuryReleasePhoto @relation(fields: [organizationId, releaseId, revisionId], references: [organizationId, releaseId, revisionId], onDelete: Restrict)
+  @@unique([releaseId, revisionId, recipe])
+  @@index([status, nextAttemptAt], map: "jury_image_dispatch")
+  @@map("jury_image")
 }
 
 model JuryInvitation {

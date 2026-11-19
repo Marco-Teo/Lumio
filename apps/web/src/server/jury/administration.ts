@@ -59,12 +59,44 @@ export async function juryOverview(
         invitationId: true,
       },
     });
-    // Use the database clock after lookups/locks, with the recipient's same
+    const manifest = await tx.juryRelease.findFirst({
+      where: { organizationId, editionId },
+      select: { id: true },
+    });
+    const required = manifest
+      ? await tx.juryReleasePhoto.count({
+          where: { organizationId, releaseId: manifest.id },
+        })
+      : 0;
+    const images = manifest
+      ? await tx.juryImage.groupBy({
+          by: ['status'],
+          where: {
+            organizationId,
+            releaseId: manifest.id,
+            recipe: 'jury-png-srgb-v1',
+          },
+          _count: true,
+        })
+      : [];
+    const count = (status: string) =>
+      images.find((item) => item.status === status)?._count ?? 0;
+    // Use the database clock after all lookups/locks, with the recipient's same
     // inclusive expiry rule. Never rewrite pending invitation history.
     const [clock] = await tx.$queryRaw<
       { instant: Date }[]
     >`SELECT clock_timestamp() AS instant`;
     return {
+      preparation: {
+        frozen: !!manifest,
+        required,
+        ready: count('ready'),
+        processing: count('processing'),
+        failed: count('failed'),
+        pending: count('pending'),
+        complete: required > 0 && count('ready') === required,
+        released: false,
+      },
       calendar: calendar
         ? {
             version: calendar.version,

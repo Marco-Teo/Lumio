@@ -11,6 +11,7 @@ import {
   revokeJuryInvitation,
 } from '../../../../../../../server/jury/administration';
 import { revokeJuryAssignment } from '../../../../../../../server/jury/preparation';
+import { prepareJuryImages } from '../../../../../../../server/jury/images';
 type Context = {
   params: Promise<{ organizationId: string; editionId: string }>;
 };
@@ -34,6 +35,7 @@ export async function POST(request: Request, { params }: Context) {
           'invite',
           'revokeInvitation',
           'revokeAssignment',
+          'prepareImages',
         ]),
         data: z.unknown(),
       })
@@ -44,6 +46,7 @@ export async function POST(request: Request, { params }: Context) {
       invite: createJuryInvitation,
       revokeInvitation: revokeJuryInvitation,
       revokeAssignment: revokeJuryAssignment,
+      prepareImages: prepareJuryImages,
     };
     return json(
       await operations[body.operation](

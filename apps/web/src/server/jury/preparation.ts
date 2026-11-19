@@ -65,6 +65,8 @@ export async function juryOperation<T>(action: () => Promise<T>) {
         : '';
       if (code === 'JURY_UNAVAILABLE') throw new AccessError(404);
       const messages: Record<string, string> = {
+        JURY_NOT_FROZEN:
+          'Congela prima la selezione delle opere complete. La preparazione non concede accesso alla giuria.',
         JURY_INVITATION_INVALID:
           'L’invito è scaduto, revocato o già utilizzato. Ricarica gli inviti.',
         JURY_INVITEE_UNAVAILABLE:

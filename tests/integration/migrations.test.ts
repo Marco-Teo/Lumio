@@ -122,6 +122,35 @@ test('migrations apply from empty database with separate runtime role', async ()
       assert.equal(row.worker_read, false);
     }
     const runtimeUrl = new URL(process.env.DATABASE_URL);
+    const imageFunctions =
+      await schemaOwner.query(`SELECT p.proname, pg_get_userbyid(p.proowner) AS owner,
+      p.prosecdef,p.proconfig,has_function_privilege('lumio_app',p.oid,'EXECUTE') AS app_execute,
+      has_function_privilege('lumio_worker',p.oid,'EXECUTE') AS worker_execute,
+      EXISTS(SELECT 1 FROM aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) acl WHERE acl.grantee=0 AND acl.privilege_type='EXECUTE') AS public_execute
+      FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public'
+      AND p.proname IN ('jury_prepare_images','jury_image_jobs','jury_image_claim','jury_image_finish')`);
+    assert.equal(imageFunctions.rows.length, 4);
+    for (const row of imageFunctions.rows) {
+      assert.equal(row.owner, 'lumio_migrator');
+      assert.equal(row.prosecdef, true);
+      assert.deepEqual(row.proconfig, ['search_path=pg_catalog, public']);
+      assert.equal(row.public_execute, false);
+      assert.equal(row.app_execute, row.proname === 'jury_prepare_images');
+      assert.equal(row.worker_execute, row.proname !== 'jury_prepare_images');
+    }
+    const imagePrivileges =
+      await schemaOwner.query(`SELECT c.relrowsecurity,c.relforcerowsecurity,
+      has_table_privilege('lumio_worker',c.oid,'SELECT,INSERT,UPDATE,DELETE') AS worker_access,
+      has_table_privilege('lumio_app',c.oid,'INSERT,UPDATE,DELETE') AS app_write
+      FROM pg_class c WHERE c.oid='public.jury_image'::regclass`);
+    assert.deepEqual(imagePrivileges.rows, [
+      {
+        relrowsecurity: true,
+        relforcerowsecurity: true,
+        worker_access: false,
+        app_write: false,
+      },
+    ]);
     runtimeUrl.pathname = `/${name}`;
     const runtime = new Client({ connectionString: runtimeUrl.toString() });
     await runtime.connect();

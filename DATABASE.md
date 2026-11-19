@@ -1,5 +1,27 @@
 # Database
 
+## Migrazione 18 — copie private giuria B2.2
+
+`202611190018_jury_images` aggiunge `jury_image` e una chiave composita univoca
+su `jury_release_photo` per la FK tenant/manifest/revisione. Nessun backfill o
+modifica di manifest, snapshot e revisioni esistenti. Identità asset e ricetta,
+unicità per manifest/revisione/ricetta, stato, generazione retry, tentativi,
+lease/token e metadati tecnici del derivato sono persistenti. Un indice parziale
+impedisce più claim processing contemporanei, anche fra worker diversi.
+
+RLS forzata: app ha SELECT solo come admin MFA del tenant, nessuna scrittura;
+worker non ha accesso diretto alla tabella né nuovi SELECT sui manifest o sui
+dati personali. `jury_prepare_images` è eseguibile solo dall'app, verifica
+autorizzazione/versione e registra audit atomico. `jury_image_jobs`,
+`jury_image_claim` e `jury_image_finish` sono riservate al worker. Tutte sono
+SECURITY DEFINER del migrator, search_path fisso e senza EXECUTE pubblico.
+
+Un claim vive due minuti. La ripresa invalida i token scaduti; una conferma
+tardiva non può promuovere ready. Cinque tentativi per generazione, backoff
+persistente; un retry amministrativo crea una nuova generazione senza toccare
+le copie ready. File e hash sono verificati dal worker fidato, non da PostgreSQL.
+Le capability non sono autorizzazioni per la consultazione giurati.
+
 ## Persistenza FIAF 2027
 
 `regulatoryProfile: { id }` e `regulatorySections: { profileId, sections }` sono

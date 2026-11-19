@@ -146,6 +146,21 @@ test('jury invitations require acceptance and calendar UX preserves changes on e
       panel.getByRole('button', { name: 'Salva calendario' }),
     ).toBeEnabled();
     await expect(
+      panel.getByRole('button', { name: 'Prepara copie private', exact: true }),
+    ).toBeDisabled();
+    await expect(panel).toContainText('Occorre prima un manifest congelato');
+    expect(
+      (
+        await page.request.post(api, {
+          headers: { Origin: 'http://127.0.0.1:3100' },
+          data: {
+            operation: 'prepareImages',
+            data: { editionVersion: 1, sourceKey: 'client-controlled' },
+          },
+        })
+      ).status(),
+    ).toBe(400);
+    await expect(
       panel.getByLabel('Inizio votazioni', { exact: true }),
     ).toHaveValue('');
     for (const width of [320, 390]) {

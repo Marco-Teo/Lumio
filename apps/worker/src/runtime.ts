@@ -12,6 +12,7 @@ import {
 } from '@lumio/jobs';
 import type { EmailMessage } from '@lumio/jobs/mail';
 import { processPhotoEvent } from './photos';
+import { startJuryRuntime } from './jury';
 
 export type WorkerOptions = {
   databaseUrl: string;
@@ -24,6 +25,10 @@ export type WorkerOptions = {
 };
 
 export function startRuntime(options: WorkerOptions) {
+  const jury = startJuryRuntime({
+    ...options,
+    queue: `${options.queue ?? queueName}-jury-images`,
+  });
   const db = createDatabase(options.databaseUrl);
   const producerConnection = new Redis(redisConnection(options.redisUrl));
   const consumerConnection = new Redis(redisConnection(options.redisUrl, true));
@@ -285,10 +290,12 @@ export function startRuntime(options: WorkerOptions) {
     worker,
     dispatchOnce,
     async ready() {
+      await jury.ready();
       await db.$queryRaw`SELECT 1`;
       await queue.getJobCounts('waiting');
     },
     async close() {
+      await jury.close();
       closing = true;
       clearInterval(timer);
       await worker.close();

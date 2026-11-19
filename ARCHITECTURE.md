@@ -1,5 +1,21 @@
 # Architettura
 
+## B2.2 — copie private giuria
+
+Il comando amministrativo esplicito avvia task `JuryImage` per le sole revisioni
+del manifest congelato. `jury_image` funge da outbox persistente per una coda
+BullMQ dedicata; nessuna modifica all'outbox email/anteprime o a `photo_policy_context`.
+Il worker usa capability SQL ristrette per dispatch, claim con lease/token e
+conferma dell'esito. Un solo claim globale in elaborazione; rendering B1 in un
+processo figlio separato dal worker a concorrenza tre delle anteprime.
+
+`jury-storage` riusa `mediaRoot`, separando le copie in un namespace privato
+non supportato dalle letture dei file partecipante. Pubblicazione atomica sul
+filesystem con hash, file finali non sostituibili e recupero dei retry. La ricetta
+e la revisione sorgente sono persistite, non seguono modifiche ai puntatori correnti.
+La UI restituisce solo conteggi e mantiene distinto il completamento dal rilascio.
+Nessuna consultazione giuria, voto o cambiamento alle regole FIAF.
+
 ## FIAF: catalogo, anteprima e pubblicazione
 
 Il catalogo browser-safe `regulatory-profiles` è immutabile e usa ID esatti, distinti

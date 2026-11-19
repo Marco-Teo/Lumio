@@ -1,5 +1,47 @@
 # Sicurezza
 
+## B2.2 — preparazione privata, nessun accesso giuria
+
+La mutazione amministrativa esistente accetta `prepareImages` con soli versione
+edizione e flag retry. Sessione, Origin, email verificata, MFA, membership e tenant
+sono ricontrollati; il database verifica versione, manifest e stato pubblicato.
+Nessun ID revisione, asset, ricetta o percorso è scelto dal client. API no-store
+e soli conteggi: nessun URL, file, autore o chiave di storage.
+
+Il worker fidato può elencare task opachi e reclamare solo quelli associati con FK
+alle revisioni congelate validate. Nessun nuovo accesso diretto a persone,
+iscrizioni o manifest. Le credenziali worker possono chiamare queste capability
+su task di più tenant: non autenticano l'identità di un giurato né l'assegnazione
+BullMQ. La sicurezza da worker/backend compromessi non è garantita, come nella
+pipeline esistente. I token dei claim proteggono dai completamenti obsoleti.
+
+B1 gira in un figlio con ambiente ridotto senza segreti DB/Redis, non in una
+sandbox di filesystem: il processo resta fidato. Sorgente limitata a 25 MiB con
+checksum; immagine anonima sRGB con pixel/orientamento conservati secondo B1.
+Output privato fuori dalla web root, partial 0600 e directory 0700 (su Windows
+valgono anche le ACL del volume); hard link atomico senza sostituzione.
+Gli endpoint partecipante non risolvono chiavi jury. Nessun endpoint fotografico
+giuria, URL firmato, cache/CDN o servizio cloud viene aggiunto.
+
+Il risultato passa su IPC e viene confermato solo dopo la chiusura del figlio e
+la pulizia del suo albero: taskkill /T /F su Windows, gruppo di processi dedicato
+su POSIX. Timeout e segnalazione RSS attivano la stessa pulizia. Un crash senza
+risultato valido resta PREPARATION_FAILED, non viene descritto come OOM accertato.
+Il figlio reagisce anche alla disconnessione dal supervisore. I test con processi
+e discendenti reali verificano la terminazione forzata su Windows; la variante
+POSIX e la morte simultanea dell'intero host non sono provate su questa macchina.
+Le eccezioni SQL/di contesto sono ridotte a un codice fisso prima di persisterle
+nei job Redis.
+
+La guardia RSS a 768 MiB è campionata, non un tetto OS: picchi possono superarla.
+Timeout e processi separati limitano gli errori ordinari ma non proteggono da
+esaurimento della RAM dell'intera macchina. Dimensionare e monitorare il volume;
+backup/restore e verifica dei file prima del futuro rilascio restano obbligatori.
+Lo slot SQL garantisce un solo claim valido. In presenza di sospensione dei
+processi, perdita di connettività o salti dell'orologio oltre il lease non è un
+limite fisico globale alla RAM: un vecchio processo può non essersi ancora fermato.
+Il fencing ne impedisce il completamento tardivo, non sostituisce l'isolamento OS.
+
 ## Patch Next.js — 17 novembre 2026
 
 Next.js è fissato a **16.4.5**, prima patch della linea 16.4 che corregge

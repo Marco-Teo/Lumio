@@ -1,5 +1,73 @@
 # Deployment
 
+## Upgrade B2.2 — ordine operativo
+
+Nessun deployment è eseguito automaticamente. Sul database autorizzato applicare
+prima le migrazioni 15→16→17→`202611190018_jury_images`, verificare RLS/privilegi,
+generare il client Prisma e distribuire il nuovo worker; verificarne la health
+prima del web che espone il comando esplicito di preparazione. La migrazione 18
+è stata applicata soltanto al database isolato di test e a database temporanei
+di verifica, mai a sviluppo/produzione.
+
+Si riusano PostgreSQL, Redis e MEDIA_ROOT locali. La coda giuria ha nome derivato
+dalla coda esistente con suffisso `-jury-images`, concurrency uno e slot globale
+nel database. Il processo figlio deve poter eseguire Node/tsx e accedere al volume
+privato. Il filesystem deve supportare hard link sullo stesso volume (provati
+localmente su NTFS); in caso contrario la scrittura fallisce senza fallback che
+esponga file parziali. Non montare MEDIA_ROOT come directory HTTP statica.
+
+Concorrenza anteprime invariata (tre); il rendering giuria non usa quei tre slot.
+Dimensionare la RAM per entrambi: guardia soft del figlio 768 MiB, campionamento
+100 ms, timeout 30 s e kill del genitore a 35 s; lease SQL 120 s. Questi controlli
+non costituiscono un hard limit del processo o dell'host. Un host da 512 MiB non
+è adeguato al caso peggiore. Il limite upload resta 25 MiB/40 MP. Un PNG da 40 MP
+può occupare circa 120 MB a 8 bit RGB e 320 MB a 16 bit RGBA, oltre a overhead;
+durante la scrittura il partial e il finale sono hard link agli stessi dati,
+non una duplicazione del contenuto. Servono spazio per copie, originali e backup.
+
+La supervisione attende l'esito della terminazione dell'albero prima di confermare
+il risultato: taskkill /T /F su Windows, gruppo dedicato su POSIX. Serve il diritto
+di terminare i processi avviati dallo stesso account. Testati timeout, risposta
+valida, limite risorse, risposta malformata e crash su Windows; la soglia RSS è
+anche verificata con una lettura simulata, senza provocare un vero OOM dell'host.
+Lo slot globale è un limite ai claim validi, non una quota OS distribuita in caso
+di processi sospesi o perdita di connettività oltre il lease. Non dimensionare la
+macchina assumendo che questo sostituisca un limite fisico della memoria.
+
+Benchmark riproducibile in un processo nuovo per scenario, solo fixture sintetiche
+nel media-test, nessun database o Redis:
+`node --import tsx apps/worker/src/jury.benchmark.ts noise` oppure `40mp16`.
+La RSS comprende anche la creazione della fixture, non è una garanzia di picco
+in produzione. Nessun nuovo servizio/abbonamento obbligatorio: i costi incrementali
+sono RAM, CPU, disco e backup già ospitati; richiedere esplicitamente la preparazione
+evita elaborazioni automatiche al congelamento.
+
+Misure locali B2.2 del 19 novembre 2026, processo nuovo per scenario:
+
+| Scenario                       | Input byte |    PNG byte | Preparazione e storage | Picco RSS KiB |
+| ------------------------------ | ---------: | ----------: | ---------------------: | ------------: |
+| JPEG rumoroso 8000×5000, 8 bit | 17.778.437 | 117.364.844 |                1801 ms |       473.904 |
+| PNG uniforme 8000×5000, 16 bit |  1.071.738 |   1.071.738 |                 102 ms |       244.228 |
+
+Queste prove includono lettura, controllo hash e scrittura, ma non misurano il
+carico con tre anteprime contemporanee né tutti i casi RGBA/16 bit. Un arresto
+forzato può lasciare un partial aggiuntivo per tentativo fino alla pulizia.
+
+Retry automatici fino a cinque tentativi, poi comando amministrativo esplicito.
+Dopo crash, attesa fino a due minuti per recuperare il claim; partial privati
+oltre dieci minuti vengono ripuliti al prossimo write nella stessa directory.
+Non cancellare copie finali per forzare un retry e non modificare la ricetta v1
+in place. Storage corrotto/conflitto immutabile richiede manutenzione verificata.
+Per crash dell'host/interruzioni elettriche sono necessari volume durevole,
+backup e verifica di integrità; il solo stato ready nel DB non prova che il file
+esista ancora. B2.3 dovrà verificarlo prima di un rilascio consultabile.
+
+Rollback: fermare il consumer giuria e lasciare tabelle, manifest e copie private.
+Il vecchio worker ignora questa coda, i task restano persistenti e non diventano
+accessibili. Non rimuovere la migrazione con task presenti né ripristinare un web
+nuovo su schema vecchio. Nessun rollback altera originali o snapshot. Il rilascio
+esplicito, le API fotografiche giuria e il voto non sono parte di B2.2.
+
 ## Implementato e verificato localmente
 
 Docker Compose definisce PostgreSQL 18.6, Redis 8.10.2 e Mailpit 1.31.6 su loopback, con volume database persistente. Le credenziali sono generate da pnpm env:local. Sul PC di sviluppo privo di Docker i test sono stati eseguiti con PostgreSQL/Mailpit portabili e un port Redis per Windows della stessa versione, riservato allo sviluppo; questi strumenti sono esclusi da Git in .tools.
