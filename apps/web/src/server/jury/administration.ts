@@ -61,7 +61,7 @@ export async function juryOverview(
     });
     const manifest = await tx.juryRelease.findFirst({
       where: { organizationId, editionId },
-      select: { id: true },
+      select: { id: true, access: { select: { version: true } } },
     });
     const required = manifest
       ? await tx.juryReleasePhoto.count({
@@ -95,7 +95,7 @@ export async function juryOverview(
         failed: count('failed'),
         pending: count('pending'),
         complete: required > 0 && count('ready') === required,
-        released: false,
+        released: !!manifest?.access,
       },
       calendar: calendar
         ? {

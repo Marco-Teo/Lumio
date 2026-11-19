@@ -1,5 +1,42 @@
 # Deployment
 
+## Upgrade B2.3a — rilascio e consultazione
+
+Applicare prima `202611190019_jury_access` e poi
+`202611190020_jury_access_hardening`, dopo 15→16→17→18, sul database
+autorizzato, verificare RLS e privilegi, generare Prisma e distribuire insieme
+hook MFA e nuove route web. Il worker B2.2 non cambia e non riceve nuovi grant.
+La migrazione 20 revoca i vecchi ingressi di attestazione/conferma: distribuire
+gli hook before/after e il servizio di conferma aggiornati insieme. Non lasciare
+la sola 19 come versione definitiva di B2.3a. Il nuovo web senza 20 fallisce
+chiuso; un vecchio hook può continuare l'autenticazione ma non attestare la giuria.
+La migrazione è additiva, senza backfill delle sessioni o modifiche ai manifest:
+le sessioni esistenti devono completare MFA per i soli nuovi accessi giuria.
+Un dispositivo ricordato non sostituisce questa prova; usare TOTP/backup nei
+flussi esistenti. Nessuna revoca globale delle sessioni amministrative.
+
+Nessun deployment automatico. In questa sessione soltanto lumio_test e database
+temporanei di verifica, nessuna migrazione di sviluppo o produzione. Riutilizzati
+PostgreSQL, Redis e volume privato; nessun servizio, segreto o abbonamento nuovo.
+L'hash di tutti i PNG al rilascio e di ogni file richiesto aggiunge IO/CPU locali.
+La consegna non decodifica immagini né alloca un PNG completo in memoria.
+Per replica sono ammessi due trasferimenti per utente e otto globali, con deadline
+streaming cinque minuti; un eventuale scaling richiederà limiti condivisi.
+
+Il rilascio usa `releaseImages` nella POST amministrativa giuria esistente con
+`data: { editionVersion }`. Nessuna UI giuria o azione automatica in questa fase.
+I file restano sul volume privato: non configurare route statiche/CDN verso di esso.
+Le risposte devono mantenere no-store/private e Vary Cookie anche dietro proxy;
+non introdurre cache, redirect o fallback degli originali.
+
+Rollback applicativo: tornare al web precedente rimuove le nuove route ma lascia
+rilasci e copie private. Non cancellare tabelle, audit o manifest per annullare un
+rilascio. La sessione senza prova rimane non autorizzata dalla nuova versione;
+se la scrittura della prova fallisce l'autenticazione ordinaria può continuare,
+ma la giuria resta negata. Nessuna rettifica/sospensione del rilascio disponibile.
+B2.3b dovrà aggiungere UI e scoperta delle edizioni/sezioni assegnate, riusando
+questi contratti di consultazione. Voto e risultati restano incrementi separati.
+
 ## Upgrade B2.2 — ordine operativo
 
 Nessun deployment è eseguito automaticamente. Sul database autorizzato applicare

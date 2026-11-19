@@ -1,13 +1,68 @@
 # Anonimato verso la giuria
 
-Stato: **Fase A, B1, B2.1 e B2.2 copie private**. Non esistono ancora accessi
-alle opere, endpoint fotografici o interfacce di valutazione giuria. Esistono
-inviti nell'account, calendario amministrativo e manifest congelati, che non
-concedono letture alla giuria. La proiezione non viene restituita da
-alcuna API corrente. Originali, policy FIAF e dati storici rimangono invariati.
+Stato: **B2.3a — rilascio esplicito e consultazione server protetta**. Esistono
+endpoint per opere anonime e copie private, senza pagina visuale giuria, voto o
+risultati. Solo rilascio, incarichi accettati e validi, sessione con prova MFA e
+finestra corrente consentono consultazione. Originali, policy FIAF e dati storici
+rimangono invariati.
 
-Le sezioni sulle fasi A/B1/B2.1 descrivono i rispettivi incrementi. B2.2 integra
-ora B1 nel worker, esclusivamente per preparare copie private: vedere sotto.
+Le sezioni A/B1/B2.1/B2.2 descrivono i rispettivi incrementi storici. Il comportamento
+attuale aggiunge i controlli B2.3a seguenti, senza riscriverne le fondamenta.
+
+## B2.3a — rilascio e consultazione implementati
+
+La revisione finale vincola la prova MFA all'ID/digest del fattore osservato
+prima della verifica, in un contesto privato della richiesta, e ricontrolla la
+sessione amministrativa dopo l'hash al rilascio. La migrazione 20 corregge le
+capability della 19, che rimane invariata. Una rotazione concorrente impedisce
+l'attestazione del fattore osservato; una sessione amministrativa scaduta
+impedisce la conferma del rilascio.
+
+L'operazione amministrativa `releaseImages` verifica tutte le copie ready del
+manifest congelato: presenza, dimensione e SHA-256. Solo dopo ricontrolla sotto
+lock autorizzazioni, versione edizione e fingerprint del piano, registra un solo
+rilascio append-only in `jury_release_access` e un solo audit. Retry concorrenti
+sono idempotenti; nessuna sostituzione, rettifica o sospensione del rilascio è
+introdotta. Inviti e incarichi rimangono revocabili. Non cambia il manifest e non
+apre il calendario né pubblica risultati. Occorre un calendario configurato e non
+concluso/finalizzato; la finestra è un requisito separato di ogni consultazione.
+
+Le nuove API sono:
+
+- GET `/api/jury/editions/[editionId]/sections/[sectionCode]/works`: fino a 50
+  opere, cursore `after` opaco, soli codice anonimo e fotografie con posizione e
+  asset UUID. Nessun titolo, autore, iscrizione, revisione, hash o percorso.
+- GET/HEAD `/api/jury/editions/[editionId]/sections/[sectionCode]/images/[assetId]`:
+  solo PNG privato verificato. Nessun redirect, URL pubblico o fallback.
+
+Better Auth deve validare la sessione; email e MFA attiva non bastano. Un hook dei
+soli esiti TOTP/backup positivi registra una prova per quella sessione e quel
+fattore. Sessioni precedenti e login tramite dispositivo ricordato non ricevono
+la prova. Nessun backfill; serve verifica del secondo fattore con i flussi
+esistenti. Revoca/scadenza sessione e rimozione/cambio del fattore invalidano la
+consultazione. Gli altri controlli amministrativi esistenti restano invariati.
+
+La capability SQL ricontrolla invito accettato, destinatario, sezione, incarico
+non revocato, conflitti con partecipazione o amministrazione, tenant, stato,
+rilascio e calendario `[inizio,fine)` usando clock DB dopo i lock. Le 72 ore
+limitano l'accettazione pendente: non fanno scadere un incarico già accettato.
+Incarichi storici senza invito non autorizzano. Proroga e riapertura non riattivano
+revoche; conclusione/finalizzazione restano cause di diniego.
+
+Per ogni fotografia il server verifica il file e poi ripete l'autorizzazione.
+Il punto di ammissione è quest'ultimo controllo SQL sotto lock, prima della risposta.
+Revoca o scadenza prima di quel punto negano la richiesta; una richiesta già
+ammessa può completarsi dopo. Non si possono richiamare byte già ricevuti, copie
+salvate o screenshot. Ogni richiesta successiva riparte da tutti i controlli.
+Le risposte sono private/no-store, senza ETag/304 o cache condivisa; nessun URL
+autorizza da solo l'accesso. Firme e watermark visibili non vengono rimossi.
+
+L'integrità è verificata sul descriptor poi usato per lo streaming, senza caricare
+il PNG completo in RAM. Come già per B2.2, il volume e gli operatori sono fidati:
+una modifica esterna in place dopo l'hash non è resa impossibile dal software.
+Applicare ACL, backup e immutabilità operativa; nessuna certificazione FIAF è
+implicata dalla consultazione minima. Titoli/sinossi ed EXIF tecnici selezionati
+restano un incremento dedicato, come pure tutta la UI B2.3b.
 
 ## B2.2 implementata — preparazione privata esplicita
 

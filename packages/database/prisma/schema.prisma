@@ -28,11 +28,13 @@ model User {
   juryInvitations JuryInvitation[] @relation("JuryInviteRecipient")
   juryInvitationsCreated JuryInvitation[] @relation("JuryInviteCreator")
   juryInvitationEvents JuryInvitationEvent[]
+  juryAccessReleases JuryReleaseAccess[]
 
   @@map("user")
 }
 
 model Session {
+  juryMfaProof JurySessionMfa?
   id        String   @id
   expiresAt DateTime
   token     String   @unique
@@ -78,6 +80,7 @@ model Verification {
 }
 
 model TwoFactor {
+  juryMfaProofs JurySessionMfa[]
   id          String @id
   secret      String
   backupCodes String
@@ -416,6 +419,7 @@ model JuryAssignment {
 }
 
 model JuryRelease {
+  access JuryReleaseAccess?
   id String @id @default(uuid())
   organizationId String
   editionId String @unique
@@ -428,6 +432,32 @@ model JuryRelease {
   works JuryReleaseWork[]
   @@unique([organizationId, editionId, id])
   @@map("jury_release")
+}
+
+model JurySessionMfa {
+  sessionId String @id
+  factorId String
+  factorDigest String
+  method String
+  verifiedAt DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  factor TwoFactor @relation(fields: [factorId], references: [id], onDelete: Cascade)
+  @@map("jury_session_mfa")
+}
+
+model JuryReleaseAccess {
+  releaseId String @id
+  organizationId String
+  editionId String @unique
+  version Int @default(1)
+  fingerprint String
+  imageCount Int
+  releasedAt DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  releasedByUserId String
+  creator User @relation(fields: [releasedByUserId], references: [id], onDelete: Restrict)
+  release JuryRelease @relation(fields: [organizationId, editionId, releaseId], references: [organizationId, editionId, id], onDelete: Restrict)
+  @@unique([organizationId, editionId, releaseId])
+  @@map("jury_release_access")
 }
 
 model JuryReleaseWork {

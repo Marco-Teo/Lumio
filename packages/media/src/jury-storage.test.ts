@@ -15,6 +15,7 @@ import {
   juryCopyIntegrity,
   readJurySource,
   writeJuryCopy,
+  openVerifiedJuryCopy,
 } from './jury-storage';
 
 vi.mock('node:fs/promises', async (original) => {
@@ -24,6 +25,36 @@ vi.mock('node:fs/promises', async (original) => {
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.clearAllMocks();
+});
+it('opens only an intact private copy and closes failed or interrupted verification', async () => {
+  vi.stubEnv('LUMIO_TEST_MODE', '1');
+  const org = randomUUID(),
+    id = randomUUID(),
+    bytes = Buffer.alloc(10000, 41);
+  try {
+    const integrity = await writeJuryCopy(org, id, bytes);
+    const file = await openVerifiedJuryCopy(org, id, integrity);
+    const chunks: Buffer[] = [];
+    for await (const chunk of file.createReadStream({
+      start: 0,
+      autoClose: false,
+    }))
+      chunks.push(chunk as Buffer);
+    await file.close();
+    expect(Buffer.concat(chunks)).toEqual(bytes);
+    await expect(
+      openVerifiedJuryCopy(org, id, { ...integrity, sha256: '0'.repeat(64) }),
+    ).rejects.toThrow('JURY_COPY_UNAVAILABLE');
+    const cancelled = new AbortController();
+    cancelled.abort();
+    await expect(
+      openVerifiedJuryCopy(org, id, integrity, cancelled.signal),
+    ).rejects.toThrow('JURY_COPY_UNAVAILABLE');
+    const retry = await openVerifiedJuryCopy(org, id, integrity);
+    await retry.close();
+  } finally {
+    await rm(resolve(mediaRoot(), org), { recursive: true, force: true });
+  }
 });
 it('a failed publication leaves no completed or partial file and can be retried', async () => {
   vi.stubEnv('LUMIO_TEST_MODE', '1');

@@ -152,6 +152,43 @@ test('migrations apply from empty database with separate runtime role', async ()
       },
     ]);
     runtimeUrl.pathname = `/${name}`;
+    const accessFunctions =
+      await schemaOwner.query(`SELECT p.proname,p.pronargs,pg_get_userbyid(p.proowner) AS owner,p.prosecdef,p.proconfig,
+      has_function_privilege('lumio_app',p.oid,'EXECUTE') AS app_execute,
+      has_function_privilege('lumio_worker',p.oid,'EXECUTE') AS worker_execute,
+      EXISTS(SELECT 1 FROM aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a WHERE a.grantee=0 AND a.privilege_type='EXECUTE') AS public_execute
+      FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public'
+      AND p.proname IN ('jury_record_session_mfa','jury_release_images','jury_release_plan','jury_release_confirm','jury_release_confirm_authenticated','jury_access_lock','jury_works','jury_image_context')`);
+    assert.equal(accessFunctions.rows.length, 9);
+    for (const row of accessFunctions.rows) {
+      assert.equal(row.owner, 'lumio_migrator');
+      assert.equal(row.prosecdef, true);
+      assert.deepEqual(row.proconfig, ['search_path=pg_catalog, public']);
+      assert.equal(row.worker_execute, false);
+      assert.equal(row.public_execute, false);
+      assert.equal(
+        row.app_execute,
+        row.proname === 'jury_record_session_mfa'
+          ? row.pronargs === 4
+          : ![
+              'jury_release_images',
+              'jury_access_lock',
+              'jury_release_confirm',
+            ].includes(row.proname),
+      );
+    }
+    const accessTables =
+      await schemaOwner.query(`SELECT relname,relrowsecurity,relforcerowsecurity,
+      has_table_privilege('lumio_app',c.oid,'INSERT,UPDATE,DELETE') AS app_write,
+      has_table_privilege('lumio_worker',c.oid,'SELECT,INSERT,UPDATE,DELETE') AS worker_access
+      FROM pg_class c WHERE c.oid IN ('public.jury_session_mfa'::regclass,'public.jury_release_access'::regclass)`);
+    assert.equal(accessTables.rows.length, 2);
+    for (const row of accessTables.rows) {
+      assert.equal(row.relrowsecurity, true);
+      assert.equal(row.relforcerowsecurity, true);
+      assert.equal(row.app_write, false);
+      assert.equal(row.worker_access, false);
+    }
     const runtime = new Client({ connectionString: runtimeUrl.toString() });
     await runtime.connect();
     try {

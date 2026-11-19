@@ -64,7 +64,15 @@ export async function juryOperation<T>(action: () => Promise<T>) {
         ? detail.data.driverAdapterError.cause.originalMessage
         : '';
       if (code === 'JURY_UNAVAILABLE') throw new AccessError(404);
+      if (code === 'JURY_SESSION_INVALID') throw new AccessError(401);
+      if (code === 'JURY_MFA_REQUIRED')
+        throw new AccessError(
+          403,
+          'Completa un nuovo accesso con codice autenticatore o codice di recupero per consultare la giuria.',
+        );
       const messages: Record<string, string> = {
+        JURY_RELEASE_NOT_READY:
+          'Configura il calendario e completa tutte le copie del manifest prima del rilascio.',
         JURY_NOT_FROZEN:
           'Congela prima la selezione delle opere complete. La preparazione non concede accesso alla giuria.',
         JURY_INVITATION_INVALID:

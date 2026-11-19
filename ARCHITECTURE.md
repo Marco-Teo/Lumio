@@ -1,5 +1,24 @@
 # Architettura
 
+## B2.3a — accesso giuria lato server
+
+`server/jury/access.ts` separa rilascio amministrativo, proiezione minima e file.
+Il rilascio usa un piano SQL delle copie congelate, hash dei file fuori da una
+transazione lunga e conferma atomica/versionata con audit. Il manifest rimane
+immutabile; una tabella append-only distinta registra la disponibilità rilasciata.
+
+Un hook di autenticazione conserva una prova MFA della singola sessione dopo
+TOTP/backup, senza modificare i controlli delle API amministrative esistenti.
+Le capability di consultazione verificano sessione e prova, invito/incarico,
+conflitti, sezione/tenant, rilascio e finestra sotto lock condivisi. Ripetono la
+verifica dopo le letture; i file hanno un ulteriore controllo dopo l'hash.
+Questo è il punto di ammissione, non un lock mantenuto per l'intero download.
+
+La consegna HTTP è streaming, senza cache condivisa né chiavi/identità nel DTO.
+HEAD autorizzata non apre un trasferimento del corpo; cancellazione ed errori
+chiudono il descriptor. Limiti per replica: due trasferimenti per account e otto
+globali, massimo cinque minuti di streaming. Nessuna pagina giuria o votazione.
+
 ## B2.2 — copie private giuria
 
 Il comando amministrativo esplicito avvia task `JuryImage` per le sole revisioni

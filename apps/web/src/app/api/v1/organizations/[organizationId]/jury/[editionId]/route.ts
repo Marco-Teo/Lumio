@@ -12,6 +12,9 @@ import {
 } from '../../../../../../../server/jury/administration';
 import { revokeJuryAssignment } from '../../../../../../../server/jury/preparation';
 import { prepareJuryImages } from '../../../../../../../server/jury/images';
+import { releaseJuryImages } from '../../../../../../../server/jury/access';
+import { authentication } from '../../../../../../../server/auth';
+import { AccessError } from '../../../../../../../server/authorization';
 type Context = {
   params: Promise<{ organizationId: string; editionId: string }>;
 };
@@ -36,6 +39,7 @@ export async function POST(request: Request, { params }: Context) {
           'revokeInvitation',
           'revokeAssignment',
           'prepareImages',
+          'releaseImages',
         ]),
         data: z.unknown(),
       })
@@ -48,6 +52,21 @@ export async function POST(request: Request, { params }: Context) {
       revokeAssignment: revokeJuryAssignment,
       prepareImages: prepareJuryImages,
     };
+    if (body.operation === 'releaseImages') {
+      const active = await authentication().api.getSession({
+        headers: request.headers,
+      });
+      if (!active || active.user.id !== actor.id) throw new AccessError(401);
+      return json(
+        await releaseJuryImages(
+          { ...actor, sessionId: active.session.id },
+          organizationId,
+          editionId,
+          body.data,
+          request.signal,
+        ),
+      );
+    }
     return json(
       await operations[body.operation](
         actor,

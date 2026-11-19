@@ -1,5 +1,55 @@
 # Sicurezza
 
+## B2.3a — rilascio e consultazione server
+
+Correzioni finali: l'hook before osserva ID/digest del fattore in contesto privato
+della richiesta; solo dopo verifica positiva la capability correttiva della
+migrazione 20 lo confronta col fattore attuale. Una rotazione concorrente nega la
+prova invece di attestare un fattore diverso. Il contesto non deriva dal body.
+La conferma del rilascio ricontrolla anche la stessa sessione HTTP sotto lock,
+dopo la scansione dei file. Le vecchie capability senza questi vincoli non sono
+più eseguibili dall'app. Nessuna prova globale o retroattiva viene introdotta.
+
+Le sezioni successive descrivono i rispettivi incrementi. B2.3a introduce ora
+API fotografiche giuria separate dai file dei partecipanti e senza UI di giudizio.
+Il rilascio è amministrativo, esplicito, unico per manifest, versionato e auditable;
+richiede tutti i file integri e un ricontrollo del piano prima del commit SQL.
+Non attribuisce incarichi, apre finestre, modifica opere o pubblica risultati.
+
+La sessione viene letta da Better Auth con cookieCache disabilitata, non dal body.
+Il solo `twoFactorEnabled` non autorizza la consultazione: serve una prova per
+quella sessione, prodotta solo dopo TOTP/backup riuscito. Login password, trust
+device e backup con disableSession non la creano. Sessioni vecchie non sono
+promosse automaticamente. La prova è vincolata anche alla versione del fattore;
+sessioni scadute/revocate e fattori rimossi/cambiati negano l'accesso.
+Questo irrigidimento è limitato alla consultazione giuria, come concordato.
+
+Le funzioni SQL ricontrollano tenant/edizione/sezione, email e MFA correnti,
+invito accettato, incarico attivo, conflitti, rilascio e calendario non concluso
+né finalizzato. Nessun accesso per Super Admin implicito o codice anonimo noto.
+Inviti pendenti/scaduti non accettati e vecchi incarichi senza invito sono negati.
+La scadenza di accettazione non revoca un invito già accettato.
+
+Il file è verificato SHA-256/dimensione tramite descriptor privato; il controllo
+SQL ripetuto dopo l'hash è il punto di ammissione. Revoca/scadenza prima di esso
+negano la risposta. Un trasferimento già ammesso può finire dopo revoca/fine:
+nessuna promessa di richiamare byte consegnati o file salvati dal destinatario.
+Gli accessi successivi sono sempre rivalutati, incluse HEAD e richieste con Range
+o condizionali (nessun bypass 304, nessun endpoint di storage pubblico).
+
+Risposte PNG con nome neutro, no-store/private, Vary Cookie, nosniff, CORP
+same-origin e CSP restrittiva. Nessun redirect, ETag o dettaglio identificativo.
+Errori filesystem/SQL non vengono restituiti con percorsi o identità; un errore
+dopo l'inizio interrompe il corpo con un errore fisso, senza fallback agli originali.
+Memoria di consegna limitata allo streaming; due trasferimenti per utente/otto
+globali per replica e deadline di cinque minuti. Il limiter non sostituisce
+l'autorizzazione e va condiviso prima di scalare il web a più repliche.
+
+Il backend, le credenziali SQL e il volume sono fidati. Un operatore che modifichi
+il file dopo la verifica può alterarne i byte: non è una sandbox filesystem.
+Le copie non cancellano firme/watermark nei pixel. Nessun incremento di giuria
+completa, conformità FIAF automatica, voto, punteggi o pubblicazione risultati.
+
 ## B2.2 — preparazione privata, nessun accesso giuria
 
 La mutazione amministrativa esistente accetta `prepareImages` con soli versione

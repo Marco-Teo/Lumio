@@ -57,6 +57,37 @@ export async function juryCopyIntegrity(
   return { bytes, sha256: hash.digest('hex') };
 }
 
+// Returns the same verified read-only descriptor used for delivery. No caller
+// supplied path, no original/preview fallback and no full-size Buffer allocation.
+export async function openVerifiedJuryCopy(
+  organizationId: string,
+  assetId: string,
+  expected: { bytes: number; sha256: string },
+  signal?: AbortSignal,
+) {
+  const file = await open(juryPath(organizationId, assetId), 'r');
+  try {
+    signal?.throwIfAborted();
+    const info = await file.stat();
+    if (!info.isFile() || info.size !== expected.bytes)
+      throw new Error('JURY_COPY_UNAVAILABLE');
+    const hash = createHash('sha256');
+    signal?.throwIfAborted();
+    for await (const chunk of file.createReadStream({
+      autoClose: false,
+      start: 0,
+      signal,
+    }))
+      hash.update(chunk);
+    if (hash.digest('hex') !== expected.sha256)
+      throw new Error('JURY_COPY_UNAVAILABLE');
+    return file;
+  } catch {
+    await file.close();
+    throw new Error('JURY_COPY_UNAVAILABLE');
+  }
+}
+
 export async function writeJuryCopy(
   organizationId: string,
   assetId: string,

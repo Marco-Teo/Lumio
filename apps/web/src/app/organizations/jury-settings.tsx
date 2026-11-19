@@ -230,8 +230,9 @@ export function JurySettings({
           </p>
           {data.preparation.complete && (
             <p>
-              Preparazione completata. Il rilascio esplicito non è ancora
-              disponibile.
+              {data.preparation.released
+                ? 'Rilascio confermato. La consultazione richiede comunque incarico valido, MFA e finestra attiva.'
+                : 'Preparazione completata. Le copie restano private fino al rilascio esplicito.'}
             </p>
           )}
           {!data.preparation.frozen && (

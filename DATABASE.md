@@ -1,5 +1,43 @@
 # Database
 
+## Migrazione 20 — correzioni di sicurezza B2.3a
+
+`202611190020_jury_access_hardening` preserva la migrazione 19 e non introduce
+tabelle, colonne o riscritture di dati. Revoca all'app l'EXECUTE delle vecchie
+capability `jury_record_session_mfa(text,text)` e `jury_release_confirm`.
+La nuova attestazione richiede ID/digest del fattore osservato dall'hook prima
+della verifica: un fattore sostituito non viene attestato per errore.
+`jury_release_confirm_authenticated` verifica sotto lock la stessa sessione
+amministrativa dopo gli hash, prima di confermare il rilascio con la capability
+privata. RLS, audit e schema restano quelli della 19. Funzioni nuove solo app,
+SECURITY DEFINER del migrator, search_path fisso, niente grant PUBLIC/worker.
+
+Le descrizioni della 19 sottostanti riguardano la base: in esercizio serve anche
+la 20, che sostituisce i due ingressi SQL meno restrittivi.
+
+## Migrazione 19 — rilascio e accesso B2.3a
+
+`202611190019_jury_access` aggiunge due tabelle con RLS forzata, nessuna scrittura
+diretta app e nessun privilegio worker/PUBLIC. `jury_release_access` conserva
+manifest, tenant/edizione, versione 1 immutabile, fingerprint, conteggio, attore e
+istante del rilascio, con FK composita. L'app può leggerla solo come admin tenant.
+`jury_session_mfa` non è leggibile direttamente dall'app: collega sessione e
+fattore con FK cascade, digest della versione cifrata del fattore, metodo e data.
+Nessun segreto in chiaro, nome o email è copiato nella prova.
+
+Capability app: `jury_record_session_mfa`, `jury_release_plan`,
+`jury_release_confirm`, `jury_works`, `jury_image_context`. Helper privati non
+eseguibili dal runtime: `jury_release_images` e `jury_access_lock`. Tutte sono
+SECURITY DEFINER, migrator proprietario, search_path fisso ed EXECUTE non pubblico.
+Le credenziali backend restano fidate: l'hook autentica l'esito MFA e il servizio
+verifica il filesystem; PostgreSQL non può attestare da solo un TOTP o un file.
+
+Le letture serializzano con revoca/calendario su organizzazione→edizione e con
+modifiche dell'identità/sessione su user→session. Il tempo è verificato dopo i
+lock. I download non tengono transazioni aperte durante hash o streaming: fanno
+due controlli distinti. Nessun cambiamento alle tabelle/revisioni storiche, nessun
+backfill, nuova policy giurati sulle tabelle contenenti identità o grant worker.
+
 ## Migrazione 18 — copie private giuria B2.2
 
 `202611190018_jury_images` aggiunge `jury_image` e una chiave composita univoca

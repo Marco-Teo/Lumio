@@ -2,6 +2,22 @@
 
 Questo registro descrive il lavoro fino a F3 locale e gli incrementi FIAF 2027. Le funzionalità future sono indicate separatamente.
 
+## B2.3a — rilascio e consultazione server
+
+Revisione finale: osservazione del fattore MFA prima della verifica e confronto
+vincolante alla scrittura; controllo della sessione amministrativa dopo gli hash
+prima del rilascio. Migrazione correttiva 20 con revoca dei vecchi ingressi SQL;
+test di rotazione del fattore, sessione scaduta e modifiche durante attesa dei lock.
+
+Rilascio amministrativo unico/idempotente con controllo reale di tutte le copie,
+fingerprint, versione, lock e audit. Nuove route per elenco anonimo paginato e PNG
+privati, senza URL di storage o identità. Prova MFA server-side della sessione
+vincolata a TOTP/backup, controlli correnti su inviti/incarichi, conflitti, tenant,
+calendario e rilascio. Hash e nuovo controllo autorizzativo prima della consegna;
+streaming privato senza cache condivisa, con limiti e cancellazione.
+Migrazione 19 additiva con RLS forzata e capability ristrette. Nessuna UI giuria,
+votazione, classifica, pubblicazione risultati o modifica alle regole FIAF.
+
 ## Anonimato giuria — B2.2 copie private
 
 Comando amministrativo esplicito sul manifest congelato, copie PNG B1 private

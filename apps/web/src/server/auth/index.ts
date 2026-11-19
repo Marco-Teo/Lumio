@@ -4,6 +4,7 @@ import { twoFactor } from 'better-auth/plugins';
 import { database } from '../database';
 import { authenticationEnvironment } from './environment';
 import { sendIdentityEmail } from './email';
+import { observeJuryMfa, recordJuryMfa } from './jury-mfa';
 
 function createAuthentication() {
   const env = authenticationEnvironment();
@@ -48,6 +49,7 @@ function createAuthentication() {
       }),
     ],
     logger: { disabled: true },
+    hooks: { before: observeJuryMfa, after: recordJuryMfa },
   });
 }
 
