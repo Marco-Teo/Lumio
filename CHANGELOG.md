@@ -1,5 +1,16 @@
 # Stato di avanzamento Lumio
 
+## Rifiniture UX organizzatore e giuria
+
+Concorsi esistenti prima del modulo di creazione, schede organizzazione
+interamente cliccabili e collegamenti alle edizioni nella console già esistente.
+Gestione giuria contestualizzata nell'edizione, feedback calendario vicino ai
+campi dopo conferma server e protezione dai doppi invii. Inviti con righe separate
+e stati tradotti; spaziature dei pulsanti di sicurezza account. Nell'Area giuria
+la normale pausa di visibilità è distinta dagli errori di sessione/rete e dagli
+stati di preparazione, rilascio o calendario. Nessuna modifica alle autorizzazioni,
+al calendario operativo, ai manifest o alle API di business.
+
 ## B2.3b — area giuria e consultazione fotografica
 
 Revisione finale: corretta la paginazione al confine dei blocchi API, annullate

@@ -164,6 +164,12 @@ test('viewer keyboard, touch gestures and incremental gallery work without stori
     );
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/jury');
+    await expect(
+      page.getByText('Consultazione disponibile', { exact: true }),
+    ).toBeVisible();
+    await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+    await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0);
+    await expect(page.getByText(/Consultazione in pausa/)).toHaveCount(0);
     await page.getByRole('button', { name: /Apri sezione/ }).click();
     await expect(page.locator('.jury-thumbnail')).toHaveCount(6);
     await page.locator('.jury-thumbnail').first().click();
@@ -233,6 +239,18 @@ test('viewer keyboard, touch gestures and incremental gallery work without stori
       path: 'test-results/jury-area-mobile.png',
       fullPage: true,
     });
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', {
+        value: true,
+        configurable: true,
+      });
+      document.dispatchEvent(new Event('visibilitychange'));
+      Reflect.deleteProperty(document, 'hidden');
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect(page.getByText(/Consultazione in pausa/)).toBeVisible();
+    await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0);
+    await expect(page.locator('.jury-thumbnail img')).toHaveCount(0);
     await page.route('**/api/jury/assignments', (route) =>
       route.fulfill({ status: 401, json: { message: 'Sessione scaduta' } }),
     );
@@ -388,7 +406,6 @@ test('50, 200 and 500 photos paginate without gaps, bound live blobs and seriali
         )
         .toBe(0);
     }
-    await page.getByRole('button', { name: 'Riprova', exact: true }).click();
     await page.getByRole('button', { name: /Apri sezione/ }).click();
     await expect(page.locator('.jury-thumbnail img')).toHaveCount(6);
     stall = true;
@@ -463,9 +480,10 @@ test('calendar expiry clears an open viewer and pagehide cancels obsolete listin
       /^blob:/,
     );
     await page.clock.fastForward(6000);
-    await expect(page.getByRole('main').getByRole('alert')).toContainText(
-      'Il periodo di consultazione è terminato',
+    await expect(page.getByRole('main').getByRole('status')).toContainText(
+      'Il periodo di consultazione indicato è terminato',
     );
+    await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0);
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.locator('.jury-thumbnail img')).toHaveCount(0);
     metadata.endsAt = f.at(1);
@@ -489,7 +507,10 @@ test('calendar expiry clears an open viewer and pagehide cancels obsolete listin
         await gate;
         await route.fallback().catch(() => {});
       });
-      await page.getByRole('button', { name: 'Riprova', exact: true }).click();
+      if (segment === 'works*')
+        await page
+          .getByRole('button', { name: 'Aggiorna elenco', exact: true })
+          .click();
       await page.getByRole('button', { name: /Apri sezione/ }).click();
       await started;
       const failed = page.waitForEvent('requestfailed', {

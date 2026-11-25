@@ -1,5 +1,13 @@
 'use client';
-import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
+import { juryInvitationLabel } from '../../lib/jury-area';
 import {
   calendarInstant,
   zonedCalendarInput,
@@ -53,9 +61,23 @@ async function request<T>(url: string, body?: unknown): Promise<T> {
         }
       : undefined,
   );
-  const result = await response.json();
+  let result: unknown;
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error(
+      'Risposta del server non disponibile. L’operazione non è confermata: riprova.',
+    );
+  }
   if (!response.ok)
-    throw new Error(result.message ?? 'Operazione non riuscita.');
+    throw new Error(
+      result &&
+        typeof result === 'object' &&
+        'message' in result &&
+        typeof result.message === 'string'
+        ? result.message
+        : 'Operazione non riuscita.',
+    );
   return result as T;
 }
 export function JurySettings({
@@ -83,6 +105,13 @@ export function JurySettings({
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [message, setMessage] = useState('');
+  const [calendarMessage, setCalendarMessage] = useState('');
+  const [calendarError, setCalendarError] = useState('');
+  const pending = useRef(false);
+  function clearCalendarFeedback() {
+    setCalendarMessage('');
+    setCalendarError('');
+  }
   const load = useCallback(
     async (reset = false) => {
       const result = await request<Overview>(base);
@@ -128,16 +157,26 @@ export function JurySettings({
     !!saved?.finalized ||
     !!saved?.concluded;
   async function perform(operation: string, input: unknown, reset = false) {
-    if (busy) return;
+    if (pending.current) return;
+    pending.current = true;
     setBusy(true);
     setError('');
     setMessage('');
+    if (operation === 'calendar') clearCalendarFeedback();
     try {
       const result = await request<{ version?: number }>(base, {
         operation,
         data: input,
       });
-      if (operation === 'calendar' && typeof result.version === 'number') {
+      if (operation === 'calendar') {
+        if (
+          !Number.isInteger(result.version) ||
+          !result.version ||
+          result.version < 1
+        )
+          throw new Error(
+            'Il server non ha confermato il salvataggio del calendario. Aggiorna i dati prima di riprovare.',
+          );
         const confirmed = juryCalendarInput.parse(input);
         setSaved({
           version: result.version,
@@ -148,22 +187,32 @@ export function JurySettings({
           finalized: false,
         });
       }
-      setMessage('Operazione confermata dal server.');
+      if (operation === 'calendar')
+        setCalendarMessage('Calendario salvato correttamente.');
+      else setMessage('Operazione confermata dal server.');
       try {
         await load(reset);
       } catch {
-        setMessage(
-          'Operazione salvata. Ricarica la pagina per aggiornare i dati.',
-        );
+        const text =
+          'Operazione salvata. Ricarica la pagina per aggiornare i dati.';
+        if (operation === 'calendar')
+          setCalendarMessage(
+            'Calendario salvato. Ricarica la pagina per aggiornare il riepilogo.',
+          );
+        else setMessage(text);
       }
     } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : 'Servizio non disponibile. La scelta locale è conservata.',
-      );
+      const text =
+        cause instanceof TypeError
+          ? 'Connessione non disponibile. Il salvataggio non è confermato: i valori inseriti sono conservati, riprova.'
+          : cause instanceof Error
+            ? cause.message
+            : 'Servizio non disponibile. La scelta locale è conservata.';
+      if (operation === 'calendar') setCalendarError(text);
+      else setError(text);
     } finally {
       setBusy(false);
+      pending.current = false;
     }
   }
   async function save(operation: 'save' | 'reopen') {
@@ -200,8 +249,10 @@ export function JurySettings({
         true,
       );
     } catch (cause) {
-      setMessage('');
-      setError(cause instanceof Error ? cause.message : 'Controlla le date.');
+      setCalendarMessage('');
+      setCalendarError(
+        cause instanceof Error ? cause.message : 'Controlla le date.',
+      );
     }
   }
   function invite(event: FormEvent) {
@@ -212,8 +263,10 @@ export function JurySettings({
     <section className="jury-settings" aria-label="Calendario e inviti giuria">
       <h3>Calendario e inviti giuria</h3>
       <p>
-        Calendario operativo separato dalla configurazione pubblicata.
-        Consultazione delle opere e motore di voto non sono ancora disponibili.
+        Calendario operativo separato dalla configurazione pubblicata. Gli
+        inviti si amministrano qui, per questa edizione e le sue sezioni. I
+        giurati consultano le opere nell’Area giuria dopo il rilascio e durante
+        la finestra prevista. Il motore di voto non è ancora disponibile.
       </p>
       {data?.preparation && (
         <section aria-label="Preparazione privata delle copie giuria">
@@ -308,7 +361,10 @@ export function JurySettings({
             Fuso orario IANA
             <input
               value={zone}
-              onChange={(event) => setZone(event.target.value)}
+              onChange={(event) => {
+                clearCalendarFeedback();
+                setZone(event.target.value);
+              }}
               required
               placeholder="Europe/Rome"
             />
@@ -322,7 +378,10 @@ export function JurySettings({
             <input
               type="datetime-local"
               value={start}
-              onChange={(event) => setStart(event.target.value)}
+              onChange={(event) => {
+                clearCalendarFeedback();
+                setStart(event.target.value);
+              }}
               required
             />
           </label>
@@ -331,7 +390,10 @@ export function JurySettings({
             <input
               type="datetime-local"
               value={end}
-              onChange={(event) => setEnd(event.target.value)}
+              onChange={(event) => {
+                clearCalendarFeedback();
+                setEnd(event.target.value);
+              }}
               required
             />
           </label>
@@ -374,6 +436,16 @@ export function JurySettings({
             </button>
           )}
         </fieldset>
+        {calendarError && (
+          <p className="publication-feedback" role="alert">
+            {calendarError}
+          </p>
+        )}
+        {calendarMessage && (
+          <p className="publication-feedback" role="status">
+            {calendarMessage}
+          </p>
+        )}
       </form>
       <aside id={`${uid}-notice`} className="publication-feedback">
         <h4>Cosa succede alla fine delle votazioni?</h4>
@@ -445,39 +517,73 @@ export function JurySettings({
           </button>
         </form>
       ) : (
-        <p>Gli inviti sono disponibili dopo la pubblicazione dell’edizione.</p>
-      )}
-      {data?.invitations.map((i) => (
-        <p key={i.id}>
-          {i.recipientEmail} — {i.sections.join(', ')} —{' '}
-          {i.status === 'expired' ? 'Scaduto' : i.status}
-          {i.status !== 'revoked' && (
-            <button
-              disabled={busy}
-              onClick={() => {
-                if (
-                  window.confirm(
-                    'Revocare l’invito e tutti gli incarichi collegati?',
-                  )
-                )
-                  void perform('revokeInvitation', {
-                    editionVersion,
-                    invitationId: i.id,
-                    version: i.version,
-                  });
-              }}
-            >
-              Revoca invito {i.recipientEmail}
-            </button>
-          )}
+        <p>
+          {status === 'archived'
+            ? 'Edizione archiviata: non puoi creare nuovi inviti, ma puoi revocare gli incarichi esistenti.'
+            : 'Gli inviti sono disponibili dopo la pubblicazione dell’edizione.'}
         </p>
-      ))}
+      )}
+      {!!data?.invitations.length && (
+        <h4>Inviti inviati per questa edizione</h4>
+      )}
+      <div className="jury-invitation-list">
+        {data?.invitations.map((i) => (
+          <article
+            key={i.id}
+            className="jury-invitation"
+            aria-label={`Invito a ${i.recipientEmail}`}
+          >
+            <div>
+              <strong>{i.recipientEmail}</strong>
+              <p>
+                Sezioni:{' '}
+                {i.sections
+                  .map(
+                    (code) =>
+                      sections.find((s) => s.code === code)?.name ?? code,
+                  )
+                  .join(', ')}
+              </p>
+              <p>
+                Stato:{' '}
+                <span className="badge badge-neutral">
+                  {juryInvitationLabel(i.status)}
+                </span>
+              </p>
+            </div>
+            <div className="actions">
+              {i.status !== 'revoked' && (
+                <button
+                  aria-label={`Revoca invito ${i.recipientEmail}`}
+                  disabled={busy}
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        'Revocare l’invito e tutti gli incarichi collegati?',
+                      )
+                    )
+                      void perform('revokeInvitation', {
+                        editionVersion,
+                        invitationId: i.id,
+                        version: i.version,
+                      });
+                  }}
+                >
+                  Revoca invito
+                </button>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
       {data?.assignments
         .filter((a) => !a.revoked)
         .map((a) => (
-          <p key={a.id}>
-            Incarico {a.sectionCode}
-            {!a.invitationId && ' — nessuna accettazione, non operativo'}
+          <div key={a.id} className="jury-assignment-row">
+            <p>
+              Incarico {a.sectionCode}
+              {!a.invitationId && ' — nessuna accettazione, non operativo'}
+            </p>
             <button
               disabled={busy}
               onClick={() => {
@@ -491,7 +597,7 @@ export function JurySettings({
             >
               Revoca incarico {a.sectionCode}
             </button>
-          </p>
+          </div>
         ))}
       {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}

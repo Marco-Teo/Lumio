@@ -6,11 +6,24 @@ import {
   juryListingSchema,
   jurySectionPath,
   juryStatusLabels,
+  juryStatusDescriptions,
+  juryAccessMessage,
   type JuryAssignment,
   type JuryWork,
 } from '../../lib/jury-area';
 import { PrivateImage } from './private-image';
 import { PhotoViewer } from './photo-viewer';
+
+class JuryRequestError extends Error {
+  constructor(readonly status: number) {
+    super('Accesso non disponibile');
+  }
+}
+function accessMessage(cause: unknown) {
+  return juryAccessMessage(
+    cause instanceof JuryRequestError ? cause.status : undefined,
+  );
+}
 
 export function JuryArea() {
   const [assignments, setAssignments] = useState<JuryAssignment[]>([]);
@@ -20,6 +33,7 @@ export function JuryArea() {
   const [offset, setOffset] = useState(0);
   const [view, setView] = useState<number | null>(null);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const generation = useRef(0);
@@ -40,9 +54,28 @@ export function JuryArea() {
     setView(null);
     setAssignments([]);
     setError(message);
-
+    setNotice('');
     setBusy(false);
   }, []);
+  const pause = useCallback(
+    (
+      message = 'Consultazione in pausa: le fotografie sono state rimosse dalla vista. Riapri la sezione per continuare.',
+    ) => {
+      const hadPhotos = !!selectedRef.current || !!listingRequest.current;
+      generation.current++;
+      discoveryRequest.current?.abort();
+      listingRequest.current?.abort();
+      discoveryRequest.current = null;
+      listingRequest.current = null;
+      selectedRef.current = null;
+      setSelected(null);
+      setWorks([]);
+      setView(null);
+      setBusy(false);
+      if (hadPhotos) setNotice(message);
+    },
+    [],
+  );
   const refresh = useCallback(async (signal?: AbortSignal) => {
     const controller = new AbortController();
     discoveryRequest.current = controller;
@@ -55,7 +88,7 @@ export function JuryArea() {
           ...(signal ? [signal] : []),
         ]),
       });
-      if (!response.ok) throw new Error('Accesso non disponibile');
+      if (!response.ok) throw new JuryRequestError(response.status);
       return juryAssignmentsSchema.parse(await response.json());
     } finally {
       if (discoveryRequest.current === controller)
@@ -67,16 +100,14 @@ export function JuryArea() {
     const token = generation.current;
     try {
       setError('');
-
+      setNotice('');
       const items = await refresh();
       if (token !== generation.current) return;
       setAssignments(items);
       setLoaded(true);
-    } catch {
+    } catch (cause) {
       if (token !== generation.current) return;
-      deny(
-        'Verifica email e autenticatore, poi completa un nuovo accesso con codice autenticatore o di recupero. Se hai già verificato la sessione, riprova.',
-      );
+      deny(accessMessage(cause));
     }
   }, [deny, refresh]);
   useEffect(() => {
@@ -95,31 +126,29 @@ export function JuryArea() {
           const updated = items.find(
             (i) =>
               i.editionId === current.editionId &&
-              i.sectionCode === current.sectionCode &&
-              i.status === 'available',
+              i.sectionCode === current.sectionCode,
           );
           if (!updated)
             deny('Consultazione terminata o accesso non più autorizzato.');
+          else if (updated.status !== 'available')
+            pause(
+              `${juryStatusLabels[updated.status]}. ${juryStatusDescriptions[updated.status]}`,
+            );
           else setSelected(updated);
         }
-      } catch {
+      } catch (cause) {
         if (!controller.signal.aborted && token === generation.current)
-          deny(
-            'Verifica dell’accesso non riuscita. Le fotografie sono state rimosse; riprova.',
-          );
+          deny(accessMessage(cause));
       }
     }
     const timer = setInterval(() => void check(), 15000);
     const visibility = () => {
-      if (document.hidden)
-        deny(
-          'Fotografie rimosse mentre la pagina non è attiva. Riapri la sezione per continuare.',
-        );
+      if (document.hidden) pause();
       else void check();
     };
     document.addEventListener('visibilitychange', visibility);
     window.addEventListener('focus', check);
-    const pagehide = () => deny('Riapri la sezione per continuare.');
+    const pagehide = () => pause();
     window.addEventListener('pagehide', pagehide);
     return () => {
       generation.current++;
@@ -133,20 +162,24 @@ export function JuryArea() {
       window.removeEventListener('focus', check);
       window.removeEventListener('pagehide', pagehide);
     };
-  }, [load, refresh, deny]);
+  }, [load, refresh, deny, pause]);
   useEffect(() => {
     if (!selected?.endsAt) return;
     const delay = new Date(selected.endsAt).getTime() - Date.now();
     if (delay > 2147483647) return;
     const timer = setTimeout(
-      () =>
-        deny(
-          'Il periodo di consultazione è terminato. Ricarica per verificare eventuali proroghe.',
-        ),
+      () => {
+        pause(
+          'Il periodo di consultazione indicato è terminato. Aggiorna l’elenco per verificare eventuali proroghe.',
+        );
+        setAssignments((items) =>
+          items.filter((item) => item.editionId !== selected.editionId),
+        );
+      },
       Math.max(0, delay),
     );
     return () => clearTimeout(timer);
-  }, [selected, deny]);
+  }, [selected, pause]);
   async function openSection(
     item: JuryAssignment,
     after?: string,
@@ -158,7 +191,7 @@ export function JuryArea() {
     listingRequest.current = request;
     setBusy(true);
     setError('');
-
+    setNotice('');
     if (!after) {
       selectedRef.current = null;
       setView(null);
@@ -175,9 +208,7 @@ export function JuryArea() {
       );
       if (token !== generation.current) return;
       if (!response.ok) {
-        deny(
-          'Accesso non disponibile o revocato. Verifica la sessione e il periodo di consultazione.',
-        );
+        deny(accessMessage(new JuryRequestError(response.status)));
         return;
       }
       const result = juryListingSchema.parse(await response.json());
@@ -190,7 +221,7 @@ export function JuryArea() {
     } catch {
       if (token === generation.current)
         deny(
-          'Caricamento non riuscito. Le fotografie sono state rimosse; riprova.',
+          'Impossibile caricare la sezione. Controlla la connessione e riprova.',
         );
     } finally {
       if (listingRequest.current === request) listingRequest.current = null;
@@ -220,6 +251,14 @@ export function JuryArea() {
           Inviti da accettare e sicurezza account
         </Link>
       </p>
+      <button type="button" disabled={busy} onClick={() => void load()}>
+        Aggiorna elenco
+      </button>
+      {notice && (
+        <p className="publication-feedback" role="status">
+          {notice}
+        </p>
+      )}
       {error && (
         <div role="alert">
           <p>{error}</p>
@@ -240,6 +279,7 @@ export function JuryArea() {
             <h2>{item.editionName}</h2>
             <h3>{item.sectionName}</h3>
             <p>{juryStatusLabels[item.status]}</p>
+            <p>{juryStatusDescriptions[item.status]}</p>
             {item.startsAt && item.endsAt && (
               <p>
                 Dal{' '}

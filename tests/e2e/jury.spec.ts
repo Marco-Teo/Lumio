@@ -135,7 +135,24 @@ test('jury invitations require acceptance and calendar UX preserves changes on e
         })
       ).status(),
     ).toBe(403);
-    await page.goto(`/organizations/${organizationId}`);
+    await page.goto('/organizations');
+    const organizationLink = page.locator(
+      `a[href="/organizations/${organizationId}#organization-contests"]`,
+    );
+    await page
+      .locator('.organization-card')
+      .filter({ has: organizationLink })
+      .click({ position: { x: 18, y: 18 } });
+    await expect(page).toHaveURL(
+      `/organizations/${organizationId}#organization-contests`,
+    );
+    await page.goBack();
+    await organizationLink.focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(
+      `/organizations/${organizationId}#organization-contests`,
+    );
+    await page.getByRole('link', { name: 'Jury contest', exact: true }).click();
     await page
       .getByRole('button', { name: 'Calendario e inviti giuria' })
       .click();
@@ -201,7 +218,45 @@ test('jury invitations require acceptance and calendar UX preserves changes on e
     await panel
       .getByLabel('Fine votazioni', { exact: true })
       .fill(at(1).slice(0, 16));
-    await panel.getByRole('button', { name: 'Salva calendario' }).click();
+    let releaseSave!: () => void,
+      saveStarted!: () => void,
+      saves = 0;
+    const saveGate = new Promise<void>((r) => {
+      releaseSave = r;
+    });
+    const started = new Promise<void>((r) => {
+      saveStarted = r;
+    });
+    await page.route(`**${api}`, async (route) => {
+      if (route.request().method() !== 'POST') {
+        await route.continue();
+        return;
+      }
+      saves++;
+      saveStarted();
+      await saveGate;
+      await route.continue();
+    });
+    await panel
+      .getByRole('button', { name: 'Salva calendario' })
+      .evaluate((button) => {
+        const form = button.closest('form')!;
+        form.requestSubmit();
+        form.requestSubmit();
+      });
+    await started;
+    await expect(
+      panel.getByText('Calendario salvato correttamente.', { exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      panel.getByRole('button', { name: 'Salva calendario' }),
+    ).toBeDisabled();
+    expect(saves).toBe(1);
+    releaseSave();
+    await expect(
+      panel.getByText('Calendario salvato correttamente.', { exact: true }),
+    ).toBeVisible();
+    await page.unroute(`**${api}`);
     await expect(panel).toContainText('versione 1');
     await panel
       .getByLabel('Fine votazioni', { exact: true })
@@ -236,7 +291,38 @@ test('jury invitations require acceptance and calendar UX preserves changes on e
     await panel.getByLabel('Email dell’account Lumio').fill(juror.email);
     await panel.getByLabel('Single (S)', { exact: true }).check();
     await panel.getByRole('button', { name: 'Crea invito giuria' }).click();
-    await expect(panel).toContainText(`${juror.email} — S — pending`);
+    await expect(
+      panel.getByRole('article', { name: `Invito a ${juror.email}` }),
+    ).toContainText('In attesa di accettazione');
+    for (const width of [320, 390, 768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      const invitation = panel.getByRole('article', {
+        name: `Invito a ${juror.email}`,
+      });
+      await invitation.scrollIntoViewIfNeeded();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      const text = await invitation
+        .locator(':scope > div')
+        .first()
+        .boundingBox();
+      const button = await invitation
+        .getByRole('button', { name: `Revoca invito ${juror.email}` })
+        .boundingBox();
+      expect(text).not.toBeNull();
+      expect(button).not.toBeNull();
+      expect(
+        button!.x >= text!.x + text!.width + 10 ||
+          button!.y >= text!.y + text!.height + 10,
+      ).toBe(true);
+      await page.screenshot({
+        path: `test-results/jury-invitations-${width}.png`,
+        fullPage: true,
+      });
+    }
     expect(
       await owner.juryAssignment.count({ where: { editionId: edition.id } }),
     ).toBe(0);
@@ -255,7 +341,9 @@ test('jury invitations require acceptance and calendar UX preserves changes on e
     await page
       .getByRole('button', { name: 'Calendario e inviti giuria' })
       .click();
-    await expect(panel).toContainText(`${juror.email} — S — Scaduto`);
+    await expect(
+      panel.getByRole('article', { name: `Invito a ${juror.email}` }),
+    ).toContainText('Scaduto');
     await jurorPage.goto('/account');
     const inbox = jurorPage.getByRole('region', { name: 'Inviti giuria' });
     await expect(inbox).toContainText('Stato: Scaduto');
@@ -267,12 +355,16 @@ test('jury invitations require acceptance and calendar UX preserves changes on e
     await panel.getByLabel('Email dell’account Lumio').fill(juror.email);
     await panel.getByLabel('Single (S)', { exact: true }).check();
     await panel.getByRole('button', { name: 'Crea invito giuria' }).click();
-    await expect(panel).toContainText(`${juror.email} — S — pending`);
+    await expect(
+      panel
+        .getByRole('article', { name: `Invito a ${juror.email}` })
+        .filter({ hasText: 'In attesa di accettazione' }),
+    ).toBeVisible();
     await jurorPage.reload();
     await inbox
       .getByRole('button', { name: 'Accetta invito per Jury edition E2E' })
       .click();
-    await expect(inbox).toContainText('Stato: accepted');
+    await expect(inbox).toContainText('Stato: Accettato');
     expect(
       await owner.juryAssignment.count({
         where: {
@@ -322,13 +414,17 @@ test('jury invitations require acceptance and calendar UX preserves changes on e
     ).toBe(2);
     page.once('dialog', (dialog) => dialog.accept());
     await panel
-      .locator('p')
-      .filter({ hasText: `${juror.email} — S — accepted` })
+      .getByRole('article', { name: `Invito a ${juror.email}` })
+      .filter({ hasText: 'Accettato' })
       .getByRole('button', { name: `Revoca invito ${juror.email}` })
       .click();
-    await expect(panel).toContainText(`${juror.email} — S — revoked`);
+    await expect(
+      panel
+        .getByRole('article', { name: `Invito a ${juror.email}` })
+        .filter({ hasText: 'Revocato' }),
+    ).toBeVisible();
     await jurorPage.reload();
-    await expect(inbox).toContainText('Stato: revoked');
+    await expect(inbox).toContainText('Stato: Revocato');
     expect(
       await owner.juryAssignment.count({
         where: { editionId: edition.id, revokedAt: null },

@@ -91,6 +91,25 @@ test('registration, verification, reset, revocation and MFA', async ({
     await page.getByLabel('Codice autenticatore').fill(totp(uri));
     await page.getByRole('button', { name: 'Verifica e attiva' }).click();
     await expect(page.getByRole('status')).toContainText('attivata');
+    for (const width of [320, 390, 768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      const hide = await page
+        .getByRole('button', { name: 'Nascondi codici', exact: true })
+        .boundingBox();
+      const signOut = await page
+        .getByRole('button', { name: 'Esci', exact: true })
+        .boundingBox();
+      expect(hide).not.toBeNull();
+      expect(signOut).not.toBeNull();
+      expect(
+        signOut!.y >= hide!.y + hide!.height + 10 ||
+          signOut!.x >= hide!.x + hide!.width + 10,
+      ).toBe(true);
+    }
+    await page
+      .getByRole('button', { name: 'Nascondi codici', exact: true })
+      .click();
+    await expect(page.locator('pre')).toHaveCount(0);
     await page.getByRole('button', { name: 'Esci', exact: true }).click();
     await expect(page).toHaveURL(/\/login$/);
     await page.goto('/login?returnTo=/registrations');

@@ -1096,6 +1096,75 @@ pre,
 .organization-grid .panel {
   position: relative;
 }
+.organization-card-link::after,
+.contest-card-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+}
+.organization-card.is-clickable:hover,
+.organization-card.is-clickable:focus-within {
+  border-color: var(--petrol);
+  box-shadow: 0 0 0 2px var(--petrol);
+}
+.contest-card-overview {
+  position: relative;
+  border-radius: var(--radius);
+  padding: 8px;
+}
+.contest-card-overview:hover,
+.contest-card-overview:focus-within {
+  outline: 2px solid var(--petrol);
+}
+.contest-card-link {
+  color: var(--ink);
+}
+.platform > nav.organization-actions {
+  margin: 18px 0 28px;
+  gap: 16px;
+}
+.account-security > button {
+  margin: 12px 12px 12px 0;
+}
+.account-security > p:empty {
+  margin: 0;
+}
+.jury-invitation-list {
+  display: grid;
+  gap: 16px;
+}
+.jury-invitation,
+.jury-assignment-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.jury-invitation > div {
+  min-width: 0;
+}
+.jury-invitation p {
+  margin: 8px 0;
+}
+.jury-invitation .actions {
+  margin: 0;
+}
+.jury-invitation button,
+.jury-assignment-row button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.jury-settings fieldset > button {
+  margin: 8px 12px 8px 0;
+}
 .organization-grid .badge {
   float: right;
 }

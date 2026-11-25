@@ -48,7 +48,7 @@ export function AccountControls({
     }
   }
   return (
-    <section aria-label="Sicurezza account">
+    <section className="account-security" aria-label="Sicurezza account">
       <h2>Sicurezza</h2>
       {enabled ? (
         <p>Autenticazione a due fattori attiva.</p>

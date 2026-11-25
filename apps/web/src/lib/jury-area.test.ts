@@ -5,6 +5,9 @@ import {
   juryAssignmentsSchema,
   juryListingSchema,
   jurySectionPath,
+  juryInvitationLabel,
+  juryStatusDescriptions,
+  juryAccessMessage,
 } from './jury-area';
 
 it('keeps discovery and gallery contracts free of additional identity or storage fields', () => {
@@ -40,6 +43,18 @@ it('keeps discovery and gallery contracts free of additional identity or storage
       next: null,
     }),
   ).toThrow();
+});
+it('distinguishes invitation states and explains normal consultation availability', () => {
+  expect(
+    ['pending', 'accepted', 'expired', 'revoked'].map(juryInvitationLabel),
+  ).toEqual(['In attesa di accettazione', 'Accettato', 'Scaduto', 'Revocato']);
+  expect(juryInvitationLabel('unknown')).toBe('Non disponibile');
+  expect(juryStatusDescriptions.unreleased).toContain('rilascio esplicito');
+  expect(juryStatusDescriptions.upcoming).toContain('non è ancora iniziato');
+  expect(juryStatusDescriptions.closed).toContain('non pubblica i risultati');
+  expect(juryAccessMessage(401)).toContain('sessione');
+  expect(juryAccessMessage(403)).toContain('codice autenticatore');
+  expect(juryAccessMessage(500)).toContain('connessione');
 });
 it('bounds zoom and encodes section path segments without changing authorization', () => {
   expect(boundZoom(0.5)).toBe(1);

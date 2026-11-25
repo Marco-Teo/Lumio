@@ -38,7 +38,10 @@ export default async function Organizations() {
       ) : (
         <ul className="organization-grid">
           {organizations.map((org) => (
-            <li key={org.id} className="panel">
+            <li
+              key={org.id}
+              className={`panel organization-card ${org.status === 'active' ? 'is-clickable' : ''}`}
+            >
               <span className="scope-icon">
                 <Icon name="building" />
               </span>
@@ -49,7 +52,12 @@ export default async function Organizations() {
               </span>
               {org.status === 'active' ? (
                 <h2>
-                  <Link href={`/organizations/${org.id}`}>{org.name}</Link>
+                  <Link
+                    className="organization-card-link"
+                    href={`/organizations/${org.id}#organization-contests`}
+                  >
+                    {org.name}
+                  </Link>
                 </h2>
               ) : (
                 <h2>{org.name}</h2>

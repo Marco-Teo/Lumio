@@ -49,9 +49,18 @@ export default async function OrganizationCompetitions({
           Dai forma ai tuoi concorsi, un’edizione alla volta.
         </p>
       </div>
-      <Link href={`/organizations/${organizationId}/registrations`}>
-        Iscrizioni dell’organizzazione
-      </Link>
+      <nav
+        className="actions organization-actions"
+        aria-label="Gestione organizzazione"
+      >
+        <Link href={`/organizations/${organizationId}/registrations`}>
+          Iscrizioni dell’organizzazione
+        </Link>
+        <Link href="#organization-contests">
+          Vai ai concorsi e alle edizioni
+        </Link>
+        <Link href="#contest-editor">Crea un concorso</Link>
+      </nav>
       <CompetitionConsole organizationId={organizationId} />
     </main>
   );

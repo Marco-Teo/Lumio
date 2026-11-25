@@ -1,7 +1,7 @@
 'use client';
 // Private authenticated blobs must not pass through the image optimizer.
 import { useEffect, useState } from 'react';
-import { jurySectionPath } from '../../lib/jury-area';
+import { jurySectionPath, juryAccessMessage } from '../../lib/jury-area';
 import { maxPhotoPixels } from '@lumio/media/limits';
 
 // Serial delivery within this tab respects B2.3a's two-transfer/account ceiling.
@@ -75,9 +75,7 @@ export function PrivateImage({
       if (abort.signal.aborted) return;
       if (!response.ok) {
         if ([401, 403, 404].includes(response.status))
-          denied(
-            'Accesso non disponibile o revocato. Verifica la sessione e il periodo di consultazione.',
-          );
+          denied(juryAccessMessage(response.status));
         throw new Error('Immagine non disponibile');
       }
       if (response.headers.get('content-type') !== 'image/png')

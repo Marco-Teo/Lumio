@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import Link from 'next/link';
+import { juryInvitationLabel } from '../../lib/jury-area';
 const inbox = z.array(
   z.object({
     id: z.string(),
@@ -77,7 +78,7 @@ export function JuryInvitations({
               <h3>{i.editionName}</h3>
               <p>
                 {i.organizationName} · Sezioni: {i.sections.join(', ')} · Stato:{' '}
-                {i.status === 'expired' ? 'Scaduto' : i.status}
+                {juryInvitationLabel(i.status)}
               </p>
               <p>
                 Scadenza invito:{' '}
