@@ -1,5 +1,21 @@
 # Stato di avanzamento Lumio
 
+## B2.3b — area giuria e consultazione fotografica
+
+Revisione finale: corretta la paginazione al confine dei blocchi API, annullate
+le richieste obsolete, limitati i controlli discovery a uno alla volta con timeout,
+esplicitata la pulizia del canvas e corretto il fullscreen usando un contenitore
+interno al dialog. Gestiti errori fullscreen e perdita della cattura touch.
+Aggiunte regressioni con 50, 200 e 500 fotografie, revoca sotto lock e scadenza
+del calendario a visualizzatore aperto.
+
+Panoramica delle sezioni assegnate con discovery protetta, disponibilità e fuso.
+Griglia paginata, miniature temporanee nel browser e visualizzatore con zoom,
+pan, tastiera, touch e fullscreen quando supportato. Rimozione dei blob su
+perdita di accesso rilevata o pagina nascosta. Migrazione 21 di sola lettura,
+senza nuove tabelle o modifiche a worker, originali, manifest o regole FIAF.
+Nessuna votazione, stato osservata o pubblicazione dei risultati.
+
 Questo registro descrive il lavoro fino a F3 locale e gli incrementi FIAF 2027. Le funzionalità future sono indicate separatamente.
 
 ## B2.3a — rilascio e consultazione server

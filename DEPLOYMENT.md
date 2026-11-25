@@ -1,5 +1,17 @@
 # Deployment
 
+## Upgrade B2.3b — area giuria
+
+Dopo 19→20, applicare `202611250021_jury_discovery` sul database autorizzato
+prima del web B2.3b. Worker invariato, nessun backfill o rilascio automatico.
+Senza la funzione, il nuovo elenco fallisce chiuso. Rollback a B2.3a lascia solo
+una funzione di lettura inutilizzata: non cancellare manifest, copie o audit.
+La migrazione è verificata soltanto sui database di test, senza deployment.
+
+La griglia scarica PNG completi per creare miniature temporanee nel browser:
+non sostituisce una futura ottimizzazione protetta della banda. Mantenere volumi
+privati e proxy no-store B2.3a; non aggiungere route statiche o CDN pubbliche.
+
 ## Upgrade B2.3a — rilascio e consultazione
 
 Applicare prima `202611190019_jury_access` e poi
@@ -34,7 +46,7 @@ rilasci e copie private. Non cancellare tabelle, audit o manifest per annullare 
 rilascio. La sessione senza prova rimane non autorizzata dalla nuova versione;
 se la scrittura della prova fallisce l'autenticazione ordinaria può continuare,
 ma la giuria resta negata. Nessuna rettifica/sospensione del rilascio disponibile.
-B2.3b dovrà aggiungere UI e scoperta delle edizioni/sezioni assegnate, riusando
+B2.3b aggiunge ora UI e scoperta delle edizioni/sezioni assegnate, riusando
 questi contratti di consultazione. Voto e risultati restano incrementi separati.
 
 ## Upgrade B2.2 — ordine operativo

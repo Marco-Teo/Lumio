@@ -1,5 +1,24 @@
 # Architettura
 
+## B2.3b — presentazione giuria
+
+`server/jury/discovery.ts` espone solo un DTO strict di edizione/sezione,
+calendario e stato tramite `jury_assignments`. GET/HEAD `/api/jury/assignments`
+usa sessione e header privati B2.3a. `/jury` è una pagina autenticata;
+`jury-area`, `private-image` e `photo-viewer` separano elenco, ciclo dei blob e
+interazioni. Nessun nuovo design system o pipeline server per miniature.
+Caricamento immagini sequenziale nella scheda, al massimo sei miniature montate;
+il visualizzatore le smonta e carica una sola copia piena. Limiti B2.3a invariati.
+
+La griglia avanza per offset di sei fotografie. Quando una pagina attraversa il
+confine dei 50 elementi API, carica prima il successivo blocco di soli metadata,
+evitando sovrapposizioni o salti. La discovery è single-flight nella scheda:
+timeout 10 secondi; elenco opere 30 secondi; download PNG 60 secondi. Richieste
+obsolete sono annullate e i risultati tardivi ignorati con la generazione locale.
+Il canvas delle miniature è azzerato dopo la codifica e l'ImageBitmap chiuso.
+La decodifica nativa del browser non è interrompibile con AbortSignal: un risultato
+obsoleto viene scartato al termine, senza creare un nuovo object URL.
+
 ## B2.3a — accesso giuria lato server
 
 `server/jury/access.ts` separa rilascio amministrativo, proiezione minima e file.
@@ -17,7 +36,8 @@ Questo è il punto di ammissione, non un lock mantenuto per l'intero download.
 La consegna HTTP è streaming, senza cache condivisa né chiavi/identità nel DTO.
 HEAD autorizzata non apre un trasferimento del corpo; cancellazione ed errori
 chiudono il descriptor. Limiti per replica: due trasferimenti per account e otto
-globali, massimo cinque minuti di streaming. Nessuna pagina giuria o votazione.
+globali, massimo cinque minuti di streaming. La pagina B2.3b riusa questo server;
+nessuna votazione è implementata.
 
 ## B2.2 — copie private giuria
 

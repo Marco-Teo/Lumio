@@ -1,5 +1,28 @@
 # Sicurezza
 
+## B2.3b — UI e discovery riservata
+
+L'elenco giuria usa una capability SQL di sola lettura e la prova MFA di sessione.
+Nessun parametro tenant o destinatario è accettato dal client. Sezioni derivate
+solo da incarichi correnti e inviti accettati, mai dal codice anonimo.
+Nessun nuovo endpoint immagini: PNG sempre attraverso B2.3a, senza ottimizzatore
+Next o cache persistenti. Elenco privato/no-store, senza storage key o identità.
+
+Il client elimina blob e componenti fotografici su diniego, verifica fallita o
+pagina nascosta. Polling ogni 15 secondi e verifica al focus riducono la permanenza
+delle immagini dopo una revoca, senza promettere rimozione remota immediata.
+Il download completo e la decodifica possono essere costosi sui telefoni anche
+con miniature ridotte in memoria; la garbage collection dipende dal browser.
+Questi accorgimenti non impediscono copie o screenshot da parte del destinatario.
+
+La revisione B2.3b aggiunge cancellazione delle richieste obsolete, timeout e
+assenza di sovrapposizione dei controlli periodici: una verifica bloccata chiude
+la consultazione dopo il timeout client. La coda serializza un solo download PNG
+per scheda, senza retry automatici. Altre schede dello stesso account o altri
+utenti possono comunque saturare i limiti B2.3a e ricevere 429. Non viene aggiunta
+coordinazione tra schede o repliche. I test con 50/200/500 PNG sintetici verificano
+conteggi e ciclo di vita, non dimostrano un tetto RSS del browser con file massimi.
+
 ## B2.3a — rilascio e consultazione server
 
 Correzioni finali: l'hook before osserva ID/digest del fattore in contesto privato

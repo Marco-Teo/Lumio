@@ -1,5 +1,15 @@
 # Database
 
+## Migrazione 21 — scoperta delle sezioni giuria
+
+`202611250021_jury_discovery` aggiunge solo `jury_assignments(text)`, SECURITY
+DEFINER del migrator, search_path fisso, EXECUTE app, non PUBLIC né worker.
+Nessuna tabella, colonna, modifica dati o nuovo grant di lettura sulle tabelle.
+La funzione controlla sessione/prova MFA, invito accettato, incarico, conflitti,
+organizzazione e stato edizione. Metadata minimi restano disponibili fuori
+finestra per spiegare attesa/chiusura; lo stato disponibile passa anche dal gate
+B2.3a. Nessuna identità dei partecipanti o nuova autorizzazione alle immagini.
+
 ## Migrazione 20 — correzioni di sicurezza B2.3a
 
 `202611190020_jury_access_hardening` preserva la migrazione 19 e non introduce

@@ -1,8 +1,27 @@
 # Anonimato verso la giuria
 
-Stato: **B2.3a — rilascio esplicito e consultazione server protetta**. Esistono
-endpoint per opere anonime e copie private, senza pagina visuale giuria, voto o
-risultati. Solo rilascio, incarichi accettati e validi, sessione con prova MFA e
+## B2.3b — area di consultazione
+
+`/jury` offre panoramica delle sezioni accettate, griglia e visualizzatore.
+La voce nell'account compare per chi ha ricevuto inviti; non concede permessi.
+Inviti pendenti/scaduti/revocati restano nel flusso account esistente.
+La discovery richiede la prova MFA per sessione ed esclude incarichi revocati,
+senza invito accettato o con conflitti. Le immagini passano solo dalle API B2.3a.
+
+La griglia monta al massimo sei miniature PNG ridotte nel browser (lato maggiore
+640 px); richiede comunque il trasferimento delle copie private complete.
+Il visualizzatore usa la copia B1 alla sua risoluzione, senza originale, EXIF,
+titoli o identità. Zoom e pan sono locali; nessun voto o stato osservata.
+I blob URL sono temporanei e revocati allo smontaggio, senza cache persistenti.
+Le immagini vengono rimosse quando la pagina diventa nascosta o rileva perdita
+di accesso, tramite controlli ogni 15 secondi e al focus. Rete assente e controlli
+falliti chiudono la consultazione. Questo non cancella copie già scaricate,
+screenshot o memoria trattenuta dal browser. Ogni nuova richiesta è autorizzata
+dal server, indipendentemente dai controlli client.
+
+Base server: **B2.3a — rilascio esplicito e consultazione protetta**. Esistono
+endpoint per opere anonime e copie private, ora utilizzati dall'area B2.3b.
+Non esistono voto o risultati. Solo rilascio, incarichi accettati e validi, sessione con prova MFA e
 finestra corrente consentono consultazione. Originali, policy FIAF e dati storici
 rimangono invariati.
 
@@ -62,7 +81,7 @@ il PNG completo in RAM. Come già per B2.2, il volume e gli operatori sono fidat
 una modifica esterna in place dopo l'hash non è resa impossibile dal software.
 Applicare ACL, backup e immutabilità operativa; nessuna certificazione FIAF è
 implicata dalla consultazione minima. Titoli/sinossi ed EXIF tecnici selezionati
-restano un incremento dedicato, come pure tutta la UI B2.3b.
+restano un incremento dedicato. La UI di sola consultazione B2.3b è descritta sopra.
 
 ## B2.2 implementata — preparazione privata esplicita
 

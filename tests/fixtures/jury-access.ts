@@ -44,7 +44,9 @@ export function responseCookies(response: Response, previous = '') {
 export const requestHeaders = (cookie: string) =>
   new Headers({ cookie, Origin: 'http://127.0.0.1:3100' });
 
-export async function juryAccessFixture() {
+export async function juryAccessFixture({
+  processImages = true,
+}: { processImages?: boolean } = {}) {
   const owner = createDatabase(process.env.MIGRATION_DATABASE_URL!);
   const worker = createDatabase(process.env.WORKER_DATABASE_URL!);
   const org = randomUUID(),
@@ -309,8 +311,11 @@ export async function juryAccessFixture() {
       where: { organizationId: org },
       orderBy: { id: 'asc' },
     });
-    for (const image of images)
-      await processJuryImage(worker, { id: image.id, generation: 1 });
+    const processCopies = async () => {
+      for (const image of images)
+        await processJuryImage(worker, { id: image.id, generation: 1 });
+    };
+    if (processImages) await processCopies();
     const sectionWork = await owner.juryReleaseWork.findFirstOrThrow({
       where: { releaseId: frozen.id, sectionCode: 'S' },
       include: { photos: true },
@@ -339,6 +344,7 @@ export async function juryAccessFixture() {
       registration,
       at,
       cleanup,
+      processCopies,
     };
   } catch (error) {
     await cleanup();

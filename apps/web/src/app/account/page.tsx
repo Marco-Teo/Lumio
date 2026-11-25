@@ -6,12 +6,16 @@ import Link from 'next/link';
 import { hasPlatformRole } from '../../server/platform';
 import { Icon } from '../components/ui-icon';
 import { JuryInvitations } from './jury-invitations';
+import { ownJuryInvitations } from '../../server/jury/administration';
 
 export default async function Account() {
   const session = await authentication().api.getSession({
     headers: await headers(),
   });
   if (!session) redirect('/login');
+  const hasJuryInvitations =
+    session.user.emailVerified &&
+    (await ownJuryInvitations(session.user)).length > 0;
   return (
     <main className="platform account-page">
       <Link href="/" className="home-link">
@@ -35,6 +39,12 @@ export default async function Account() {
       </div>
       <nav className="account-nav" aria-label="Il tuo spazio">
         <Link href="/organizations">Le tue organizzazioni</Link>
+        {hasJuryInvitations && (
+          <Link href="/jury">
+            <Icon name="camera" />
+            Area giuria
+          </Link>
+        )}
         <Link href="/account/profile">
           <Icon name="user" />
           Il tuo profilo

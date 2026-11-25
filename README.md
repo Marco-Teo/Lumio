@@ -8,7 +8,10 @@ Il [registro di avanzamento](CHANGELOG.md) riepiloga le fasi completate, le veri
 
 Le [fondamenta dell'anonimato verso la giuria](ANONYMITY.md) riutilizzano il codice
 anonimo delle opere e preparano un contratto separato, senza dati personali o ID
-interni. Non sono ancora presenti endpoint, assegnazioni o accessi per i giurati.
+interni. Sono ora disponibili inviti per edizione/sezione, copie private e
+consultazione protetta: **Account → Area giuria** (`/jury`). Servono invito
+accettato, prova MFA della sessione, rilascio esplicito e finestra aperta.
+La griglia e il visualizzatore non permettono ancora di votare.
 
 Homepage, registrazione, verifica email, login/logout, recupero password con revoca sessioni, MFA TOTP e codici di recupero. PostgreSQL, Prisma e isolamento RLS. Console Lumio per provisioning, inviti amministrativi asincroni, sospensione/riattivazione e audit. Area organizzatore per configurare competizioni e consultare bozze di iscrizione. Catalogo pubblico delle edizioni pubblicate, profilo personale e dati dell'iscrizione indipendenti con documenti versionati.
 
@@ -73,7 +76,7 @@ apps/web contiene UI e moduli server. packages/database possiede schema, migrazi
 
 [Architettura](ARCHITECTURE.md) · [Database](DATABASE.md) · [Sicurezza](SECURITY.md) · [Tenancy](MULTITENANCY.md) · [Deployment](DEPLOYMENT.md) · [Contribuire](CONTRIBUTING.md).
 
-F0.3 e F1 sono implementate. F2 aggiunge profili, catalogo e bozze di iscrizione; F3 aggiunge opere e fotografie con elaborazione asincrona locale; pagamenti, giuria e conferma definitiva restano successivi. Nessuna infrastruttura cloud è stata attivata.
+F0.3 e F1 sono implementate. F2 aggiunge profili, catalogo e bozze di iscrizione; F3 aggiunge opere e fotografie con elaborazione asincrona locale. B2.3b aggiunge la consultazione giuria; pagamenti, votazione e conferma definitiva restano successivi. Nessuna infrastruttura cloud è stata attivata.
 
 ## Console Lumio e inviti
 
@@ -159,4 +162,4 @@ Sono accettati JPEG/PNG/TIFF se consentiti dal regolamento. Limiti operativi ini
 
 **Storage locale:** `.data/media`, fuori da `public` e ignorato da Git. Web e worker devono usare lo stesso disco. I test usano esclusivamente `.data/media-test` e ignorano eventuale `MEDIA_ROOT` di sviluppo/produzione. Servono PostgreSQL, Redis e worker accesi; senza worker l’originale è salvato e l’anteprima rimane in attesa. Nessun nuovo servizio cloud. Prima del rilascio su servizi separati è necessario uno storage privato condiviso: il Blueprint Render esistente non è pronto per i file F3.
 
-La conformità delle fotografie non equivale alla conferma dell’iscrizione. Pagamenti, invio definitivo, riordino portfolio e accesso/esportazione per la giuria restano pianificati. Gli organizzatori non ricevono in questa fase accesso ai file dei partecipanti.
+La conformità delle fotografie non equivale alla conferma dell’iscrizione. Pagamenti, invio definitivo, riordino portfolio, esportazione giuria e votazione restano pianificati. La consultazione delle copie anonime è disponibile soltanto ai giurati autorizzati, tramite l'area B2.3b. Gli organizzatori non ricevono in questa fase accesso ai file dei partecipanti.

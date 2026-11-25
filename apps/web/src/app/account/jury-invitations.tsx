@@ -55,7 +55,7 @@ export function JuryInvitations({
     }
   }
   return (
-    <section aria-label="Inviti giuria">
+    <section id="jury-invitations" aria-label="Inviti giuria">
       <h2>Inviti giuria</h2>
       {!verified ? (
         <p>Verifica la tua email per consultare gli inviti.</p>

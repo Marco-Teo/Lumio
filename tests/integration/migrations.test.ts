@@ -158,8 +158,8 @@ test('migrations apply from empty database with separate runtime role', async ()
       has_function_privilege('lumio_worker',p.oid,'EXECUTE') AS worker_execute,
       EXISTS(SELECT 1 FROM aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a WHERE a.grantee=0 AND a.privilege_type='EXECUTE') AS public_execute
       FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public'
-      AND p.proname IN ('jury_record_session_mfa','jury_release_images','jury_release_plan','jury_release_confirm','jury_release_confirm_authenticated','jury_access_lock','jury_works','jury_image_context')`);
-    assert.equal(accessFunctions.rows.length, 9);
+      AND p.proname IN ('jury_record_session_mfa','jury_release_images','jury_release_plan','jury_release_confirm','jury_release_confirm_authenticated','jury_access_lock','jury_works','jury_image_context','jury_assignments')`);
+    assert.equal(accessFunctions.rows.length, 10);
     for (const row of accessFunctions.rows) {
       assert.equal(row.owner, 'lumio_migrator');
       assert.equal(row.prosecdef, true);
