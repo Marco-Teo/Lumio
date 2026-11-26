@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { authentication } from '../../server/auth';
 import { AccountControls } from './security';
 import Link from 'next/link';
+import { AdmissionNotices } from './admission-notices';
 import { hasPlatformRole } from '../../server/platform';
 import { Icon } from '../components/ui-icon';
 import { JuryInvitations } from './jury-invitations';
@@ -64,6 +65,7 @@ export default async function Account() {
       <AccountControls
         twoFactorEnabled={session.user.twoFactorEnabled ?? false}
       />
+      {session.user.emailVerified && <AdmissionNotices />}
       <JuryInvitations
         verified={session.user.emailVerified}
         mfa={session.user.twoFactorEnabled ?? false}

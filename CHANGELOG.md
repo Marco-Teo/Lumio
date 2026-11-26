@@ -294,3 +294,14 @@ Verifiche aggiornate: 63 test unitari, 52 di integrazione e 9 E2E superati, oltr
 - Migrazione 13 per il titolo fotografico facoltativo, aggiornabile come metadato senza riscrivere i file.
 
 Verifiche: 63 unit test, 53 test di integrazione e 9 E2E superati, oltre a lint, formattazione, typecheck e build. Il browser verifica drag/drop, titoli mancanti, persistenza dei titoli Unicode, modalità gruppo, cestino e scomparsa delle schede, anche a 320 px.
+
+## B2.4 — Modifiche locali
+
+- Ammissione delle singole opere legata ai contenuti esaminati e ai relativi
+  cambiamenti, con audit e conflitti di versione.
+- Percorso organizzatore paginato, selezione e congelamento espliciti, checklist
+  operativa e comando di rilascio delle copie private.
+- Esiti proprietari, notifiche lette/non lette ed email aggregate ogni cinque
+  minuti tramite outbox e worker esistenti, con preferenza dedicata.
+- Navigazione contestuale e testi distinti per verifica tecnica e ammissione.
+- Migrazione 22: nessuna ammissione retroattiva o modifica ai manifest storici.

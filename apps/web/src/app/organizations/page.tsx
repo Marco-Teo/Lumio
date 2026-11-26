@@ -13,10 +13,6 @@ export default async function Organizations() {
   const organizations = await organizationMemberships(session.user.id);
   return (
     <main className="platform">
-      <nav className="actions">
-        <Link href="/">Home</Link>
-        <Link href="/account">Il tuo account</Link>
-      </nav>
       <div className="page-heading">
         <p className="eyebrow">AREA ORGANIZZATORE</p>
         <h1>Le tue organizzazioni</h1>

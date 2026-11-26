@@ -22,7 +22,7 @@ type Calendar = {
   finalized: boolean;
   concluded: boolean;
 };
-type Overview = {
+export type Overview = {
   preparation: {
     frozen: boolean;
     required: number;
@@ -86,12 +86,16 @@ export function JurySettings({
   editionVersion,
   status,
   sections,
+  refreshToken = 0,
+  onUpdated,
 }: {
   organizationId: string;
   editionId: string;
   editionVersion: number;
   status: string;
   sections: { code: string; name: string }[];
+  refreshToken?: number;
+  onUpdated?: () => void;
 }) {
   const base = `/api/v1/organizations/${organizationId}/jury/${editionId}`;
   const uid = useId();
@@ -144,6 +148,14 @@ export function JurySettings({
       setError('Impossibile caricare la preparazione della giuria.'),
     );
   }, [load]);
+  useEffect(() => {
+    if (refreshToken)
+      void load(false).catch(() =>
+        setError(
+          'Impossibile aggiornare lo stato della preparazione. I valori inseriti sono conservati.',
+        ),
+      );
+  }, [load, refreshToken]);
   const dirty =
     data &&
     (zone !== (saved?.timeZone ?? 'Europe/Rome') ||
@@ -201,6 +213,7 @@ export function JurySettings({
           );
         else setMessage(text);
       }
+      onUpdated?.();
     } catch (cause) {
       const text =
         cause instanceof TypeError
@@ -288,6 +301,28 @@ export function JurySettings({
                 : 'Preparazione completata. Le copie restano private fino al rilascio esplicito.'}
             </p>
           )}
+          {data.preparation.complete && !data.preparation.released && (
+            <button
+              type="button"
+              disabled={
+                busy ||
+                status !== 'published' ||
+                !data.calendar ||
+                data.calendar.concluded ||
+                data.calendar.finalized
+              }
+              onClick={() => {
+                if (
+                  window.confirm(
+                    'Rilasciare esplicitamente le copie private del manifest? La consultazione resterà limitata ai giurati autorizzati nella finestra configurata. Non saranno pubblicati risultati.',
+                  )
+                )
+                  void perform('releaseImages', { editionVersion });
+              }}
+            >
+              Rilascia immagini alla giuria
+            </button>
+          )}
           {!data.preparation.frozen && (
             <p>Occorre prima un manifest congelato delle opere selezionate.</p>
           )}
@@ -337,9 +372,11 @@ export function JurySettings({
             type="button"
             disabled={busy}
             onClick={() =>
-              void load().catch(() =>
-                setError('Impossibile aggiornare lo stato delle copie.'),
-              )
+              void load()
+                .then(() => onUpdated?.())
+                .catch(() =>
+                  setError('Impossibile aggiornare lo stato delle copie.'),
+                )
             }
           >
             Aggiorna stato copie

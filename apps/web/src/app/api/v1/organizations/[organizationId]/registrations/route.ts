@@ -1,4 +1,5 @@
 import { organizationRegistrations } from '../../../../../../server/participants';
+import { z } from 'zod';
 import {
   competitionRequest,
   errorResponse,
@@ -13,6 +14,12 @@ export async function GET(
       await organizationRegistrations(
         await competitionRequest(request),
         (await params).organizationId,
+        z.coerce
+          .number()
+          .int()
+          .min(0)
+          .max(100000)
+          .parse(new URL(request.url).searchParams.get('page') ?? 0),
       ),
     );
   } catch (error) {

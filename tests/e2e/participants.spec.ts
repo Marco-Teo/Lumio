@@ -160,7 +160,7 @@ test('participant starts an edition registration with independent profile data a
     ).toContainText(org.name);
     await expect(
       page.getByRole('region', { name: 'Riepilogo iscrizione' }),
-    ).toContainText('Non devi attendere un’approvazione');
+    ).toContainText('Gli esiti dell’esame');
     const receiptLink = await emailLink(request, email, '/registrations/');
     expect(new URL(receiptLink).pathname).toBe(registrationPath);
     await page.goto('/registrations');
@@ -198,7 +198,7 @@ test('participant starts an edition registration with independent profile data a
     await expect(page).toHaveURL(new RegExp(`${registrationPath}$`));
     await page.setViewportSize({ width: 1280, height: 720 });
     await expect(
-      page.getByText('Stato: Opere e fotografie da verificare'),
+      page.getByText('Stato: Dati personali compilati — bozza da completare'),
     ).toBeVisible();
     await expect(page.getByLabel('Nome', { exact: true })).toHaveValue(
       'Profilo originale',

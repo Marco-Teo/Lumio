@@ -10,11 +10,15 @@ import {
   createJuryInvitation,
   revokeJuryInvitation,
 } from '../../../../../../../server/jury/administration';
-import { revokeJuryAssignment } from '../../../../../../../server/jury/preparation';
+import {
+  revokeJuryAssignment,
+  freezeJurySelection,
+} from '../../../../../../../server/jury/preparation';
 import { prepareJuryImages } from '../../../../../../../server/jury/images';
 import { releaseJuryImages } from '../../../../../../../server/jury/access';
 import { authentication } from '../../../../../../../server/auth';
 import { AccessError } from '../../../../../../../server/authorization';
+import { reviewCandidates } from '../../../../../../../server/admissions';
 type Context = {
   params: Promise<{ organizationId: string; editionId: string }>;
 };
@@ -22,6 +26,20 @@ export async function GET(request: Request, { params }: Context) {
   try {
     const actor = await competitionRequest(request);
     const { organizationId, editionId } = await params;
+    const url = new URL(request.url);
+    if (url.searchParams.get('operation') === 'candidates')
+      return json(
+        await reviewCandidates(
+          actor,
+          organizationId,
+          editionId,
+          z.coerce
+            .number()
+            .int()
+            .positive()
+            .parse(url.searchParams.get('editionVersion')),
+        ),
+      );
     return json(await juryOverview(actor, organizationId, editionId));
   } catch (error) {
     return errorResponse(error);
@@ -40,6 +58,7 @@ export async function POST(request: Request, { params }: Context) {
           'revokeAssignment',
           'prepareImages',
           'releaseImages',
+          'freezeSelection',
         ]),
         data: z.unknown(),
       })
@@ -51,6 +70,7 @@ export async function POST(request: Request, { params }: Context) {
       revokeInvitation: revokeJuryInvitation,
       revokeAssignment: revokeJuryAssignment,
       prepareImages: prepareJuryImages,
+      freezeSelection: freezeJurySelection,
     };
     if (body.operation === 'releaseImages') {
       const active = await authentication().api.getSession({

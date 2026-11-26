@@ -187,3 +187,15 @@ Migrazione 14 prima del nuovo worker; nessun cambiamento a Prisma o ai trigger.
 Il nuovo worker deve sostituire tutte le vecchie istanze prima del nuovo web:
 quelle precedenti ignorano la policy nello snapshot e applicano solo le regole
 globali. Sequenza e limiti di rollback sono descritti in DEPLOYMENT.md.
+
+## B2.4 — Percorso organizzatore e ammissioni
+
+Le decisioni amministrative sono separate dagli esiti tecnici e dal manifest.
+Un contatore SQL dei contenuti rende obsolete le decisioni anche se l'utente
+ripristina un vecchio titolo. Il congelamento verifica l'ammissione corrente
+sotto lock, senza modificare i manifest già esistenti. Le proiezioni per la
+valutazione amministrativa sono distinte da quelle anonime della giuria.
+
+Notifiche e batch email condividono la transazione della decisione; la consegna
+riutilizza outbox, BullMQ e trasporto esistenti. Vedere
+[WORK-ADMISSION.md](WORK-ADMISSION.md) per contratti e limiti operativi.

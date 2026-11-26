@@ -216,6 +216,12 @@ export function CompetitionConsole({
         configurazione, calendario e inviti giuria. Gli inviti personali
         ricevuti restano invece nel tuo account.
       </p>
+      <p>
+        Per ogni edizione: configura e pubblica, raccogli le opere, verifica gli
+        esiti tecnici e decidi l’ammissione. Dopo la scadenza seleziona e
+        congela le opere, prepara le copie private e rilasciale esplicitamente
+        alla giuria.
+      </p>
       <p role="status">{message}</p>
       <section
         className="contest-list"
@@ -328,6 +334,11 @@ export function CompetitionConsole({
                     <p className="publication-feedback">{editionNotice.text}</p>
                   )}
                   <div className="actions">
+                    <Link
+                      href={`/organizations/${organizationId}/editions/${edition.id}/works`}
+                    >
+                      Iscrizioni e opere — Preparazione giuria
+                    </Link>
                     {edition.status === 'published' && (
                       <Link href={`/editions/${edition.id}`}>
                         Apri pagina pubblica

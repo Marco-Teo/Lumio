@@ -1,6 +1,7 @@
 import { Queue, Worker, UnrecoverableError } from 'bullmq';
 import { Redis } from 'ioredis';
 import { createDatabase } from '@lumio/database';
+import { deliverAdmissionDigest } from './admissions';
 import {
   invitePayloadSchema,
   jobPayloadSchema,
@@ -51,6 +52,12 @@ export function startRuntime(options: WorkerOptions) {
       try {
         await db.$transaction(
           async (tx) => {
+            const preliminary = await tx.outboxEvent.findUnique({
+              where: { id: outboxId },
+              select: { type: true },
+            });
+            if (preliminary?.type === 'admission.digest')
+              await tx.$queryRaw`SELECT public.admission_delivery_lock(${outboxId})::text`;
             await tx.$queryRaw`SELECT id FROM outbox_event WHERE id=${outboxId} FOR UPDATE`;
             const event = await tx.outboxEvent.findUnique({
               where: { id: outboxId },
@@ -60,6 +67,27 @@ export function startRuntime(options: WorkerOptions) {
               ['completed', 'cancelled', 'failed'].includes(event.status)
             )
               return;
+            if (event.type === 'admission.digest') {
+              const [{ due }] = await tx.$queryRaw<
+                { due: boolean }[]
+              >`SELECT public.admission_batch_due(${event.admissionBatchId}) AS due`;
+              if (!due) return;
+              await deliverAdmissionDigest(
+                tx,
+                event,
+                options.appUrl,
+                options.sendEmail,
+              );
+              await tx.outboxEvent.update({
+                where: { id: event.id },
+                data: {
+                  status: 'completed',
+                  attempts: { increment: 1 },
+                  lastErrorCode: null,
+                },
+              });
+              return;
+            }
             if (event.type === 'system.ping') {
               await tx.outboxEvent.update({
                 where: { id: event.id },
@@ -109,7 +137,7 @@ export function startRuntime(options: WorkerOptions) {
               await options.sendEmail({
                 to: receipt.to,
                 subject: 'Lumio — bozza di iscrizione ricevuta',
-                text: `La tua bozza di iscrizione è stata salvata correttamente.\n\nConcorso: ${receipt.contestName}\nEdizione: ${receipt.editionName}\nOrganizzazione destinataria: ${receipt.organizationName}\nContatto organizzatore: ${receipt.contactEmail}\nRiferimento: ${receipt.registrationId}\n\nL’organizzatore può vedere la tua bozza. Non è richiesta un’approvazione dell’admin e non devi attendere una sua risposta.\n\nOra completa i dati della tua iscrizione e aggiungi le opere:\n${link.toString()}\n\nQuesta email conferma il salvataggio della bozza, non l’iscrizione definitiva. Puoi aggiungere le opere e caricare le fotografie nella bozza. Eventuale pagamento e conferma finale non sono ancora disponibili. Non occorre effettuare pagamenti in questa fase.`,
+                text: `La tua bozza di iscrizione è stata salvata correttamente.\n\nConcorso: ${receipt.contestName}\nEdizione: ${receipt.editionName}\nOrganizzazione destinataria: ${receipt.organizationName}\nContatto organizzatore: ${receipt.contactEmail}\nRiferimento: ${receipt.registrationId}\n\nL’organizzatore può vedere la tua bozza. Gli esiti amministrativi delle singole opere saranno disponibili nella tua iscrizione e nel tuo account.\n\nConsulta la tua iscrizione e le scadenze:\n${link.toString()}\n\nQuesta email conferma il salvataggio della bozza, non l’iscrizione definitiva. Puoi completare i dati e caricare fotografie soltanto entro la scadenza delle iscrizioni. Eventuale pagamento e conferma finale non sono ancora disponibili. Non occorre effettuare pagamenti in questa fase.`,
               });
               await tx.outboxEvent.update({
                 where: { id: event.id },
@@ -243,6 +271,7 @@ export function startRuntime(options: WorkerOptions) {
     try {
       const events = await db.outboxEvent.findMany({
         where: {
+          availableAt: { lte: new Date() },
           OR: [
             { status: 'pending' },
             {
@@ -255,6 +284,12 @@ export function startRuntime(options: WorkerOptions) {
         take: 50,
       });
       for (const event of events) {
+        if (event.type === 'admission.digest') {
+          const [{ due }] = await db.$queryRaw<
+            { due: boolean }[]
+          >`SELECT public.admission_batch_due(${event.admissionBatchId}) AS due`;
+          if (!due) continue;
+        }
         let existing = await queue.getJob(event.id);
         if (
           existing &&

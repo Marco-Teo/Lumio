@@ -3,9 +3,13 @@ import { randomUUID, createHash } from 'node:crypto';
 import { readFile, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { createDatabase } from '@lumio/database';
+import type { PrismaClient } from '@lumio/database';
+import type { CompetitionActor } from '../../apps/web/src/server/competitions';
 import { mediaKey, mediaRoot, writeImmutable } from '@lumio/media/storage';
+import { processPhoto } from '@lumio/media/processing';
 import { authentication } from '../../apps/web/src/server/auth';
 import { emptyEdition } from '../../apps/web/src/lib/competitions';
+import { emptyProfile } from '../../apps/web/src/lib/participants';
 import {
   saveContest,
   saveEdition,
@@ -46,12 +50,27 @@ export const requestHeaders = (cookie: string) =>
 
 export async function juryAccessFixture({
   processImages = true,
-}: { processImages?: boolean } = {}) {
+  participantSession = false,
+  beforeFreeze,
+}: {
+  processImages?: boolean;
+  participantSession?: boolean;
+  beforeFreeze?: (context: {
+    owner: PrismaClient;
+    org: string;
+    editionId: string;
+    registrationId: string;
+    participantId: string;
+    participantCookie?: string;
+    admin: CompetitionActor & { cookie: string };
+  }) => Promise<void>;
+} = {}) {
   const owner = createDatabase(process.env.MIGRATION_DATABASE_URL!);
   const worker = createDatabase(process.env.WORKER_DATABASE_URL!);
   const org = randomUUID(),
     ids: string[] = [];
   const cleanup = async () => {
+    await (await import('./admit-ready')).cleanupAdmissions(owner, org);
     for (const table of [
       'jury_release_access',
       'jury_image',
@@ -81,6 +100,8 @@ export async function juryAccessFixture({
       );
     await owner.organization.deleteMany({ where: { id: org } });
     await owner.person.deleteMany({ where: { userId: { in: ids } } });
+    for (const id of ids)
+      await owner.$executeRaw`DELETE FROM admission_email_preference WHERE "userId"=${id}`;
     await owner.user.deleteMany({ where: { id: { in: ids } } });
     await rm(resolve(mediaRoot(), org), { recursive: true, force: true });
     await Promise.all([owner.$disconnect(), worker.$disconnect()]);
@@ -155,16 +176,19 @@ export async function juryAccessFixture({
     )
       throw new Error('Synthetic session MFA attestation missing');
     const juryActor = { id: juror.id, sessionId: session.session.id };
-    const participant = randomUUID();
-    ids.push(participant);
-    await owner.user.create({
-      data: {
-        id: participant,
-        name: 'Private photographer',
-        email: `${participant}@example.invalid`,
-        emailVerified: true,
-      },
-    });
+    const participantAccount = participantSession ? await account() : null;
+    const participant = participantAccount?.id ?? randomUUID();
+    if (!participantAccount) {
+      ids.push(participant);
+      await owner.user.create({
+        data: {
+          id: participant,
+          name: 'Private photographer',
+          email: `${participant}@example.invalid`,
+          emailVerified: true,
+        },
+      });
+    }
     await owner.organization.create({
       data: {
         id: org,
@@ -178,8 +202,10 @@ export async function juryAccessFixture({
     });
     const at = (days: number) =>
       new Date(Date.now() + days * 86400000).toISOString();
+    const foundation = emptyEdition('Jury access', 'access', '2026');
     const config = {
-      ...emptyEdition('Jury access', 'access', '2026'),
+      ...foundation,
+      imageRules: { ...foundation.imageRules, formats: ['png' as const] },
       description: 'Synthetic',
       opensAt: at(-3),
       closesAt: at(-2),
@@ -240,7 +266,15 @@ export async function juryAccessFixture({
         organizationName: 'Synthetic',
         contestName: 'Synthetic',
         contactEmail: admin.email,
-        profileSnapshot: { private: 'Must never be exposed' },
+        profileSnapshot: participantAccount
+          ? {
+              ...emptyProfile,
+              firstName: 'Synthetic',
+              lastName: 'Photographer',
+              country: 'IT',
+              email: participantAccount.email,
+            }
+          : { private: 'Must never be exposed' },
         configurationSnapshot: config,
         status: 'entries_incomplete',
       },
@@ -291,21 +325,39 @@ export async function juryAccessFixture({
         },
       });
       await writeImmutable(mediaKey(org, id, 'original'), original);
+      await writeImmutable(
+        mediaKey(org, id, 'preview'),
+        (await processPhoto(original, config.imageRules)).preview,
+      );
     }
+    await beforeFreeze?.({
+      owner,
+      org,
+      editionId: edition.id,
+      registrationId: registration.id,
+      participantId: participant,
+      participantCookie: participantAccount?.cookie,
+      admin,
+    });
+    await (await import('./admit-ready')).admitReady(admin, org, edition.id);
     const candidates = await juryPreparationCandidates(
       admin,
       org,
       edition.id,
       1,
     );
-    const frozen = await freezeJurySelection(admin, org, edition.id, {
-      editionVersion: 1,
-      selection: candidates.map(({ entryId, entryVersion, photos }) => ({
-        entryId,
-        entryVersion,
-        photos,
-      })),
-    });
+    const frozen =
+      (await owner.juryRelease.findFirst({
+        where: { organizationId: org, editionId: edition.id },
+      })) ??
+      (await freezeJurySelection(admin, org, edition.id, {
+        editionVersion: 1,
+        selection: candidates.map(({ entryId, entryVersion, photos }) => ({
+          entryId,
+          entryVersion,
+          photos,
+        })),
+      }));
     await prepareJuryImages(admin, org, edition.id, { editionVersion: 1 });
     const images = await owner.juryImage.findMany({
       where: { organizationId: org },

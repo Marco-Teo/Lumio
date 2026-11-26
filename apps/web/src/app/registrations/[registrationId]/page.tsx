@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { AdmissionNotices } from '../../account/admission-notices';
 import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { authentication } from '../../../server/auth';
@@ -63,8 +64,9 @@ export default async function RegistrationPage({
           .
         </p>
         <p>
-          Ora completa i dati e aggiungi le opere qui sotto. Non devi attendere
-          un’approvazione o una risposta dell’admin.
+          Completa i dati e le opere entro la scadenza. Gli esiti dell’esame
+          amministrativo delle singole opere saranno disponibili qui e nel tuo
+          account.
         </p>
         <p>
           Questa è una bozza, non un’iscrizione definitiva. Eventuale pagamento
@@ -95,6 +97,10 @@ export default async function RegistrationPage({
         editable={registration.editable}
         configuration={config}
         initial={entries}
+      />
+      <AdmissionNotices
+        key={registration.id}
+        registrationId={registration.id}
       />
       <section>
         <h2>Documenti dell’iscrizione</h2>

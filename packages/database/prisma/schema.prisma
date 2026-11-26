@@ -29,6 +29,10 @@ model User {
   juryInvitationsCreated JuryInvitation[] @relation("JuryInviteCreator")
   juryInvitationEvents JuryInvitationEvent[]
   juryAccessReleases JuryReleaseAccess[]
+  workDecisions WorkDecision[]
+  admissionNotifications AdmissionNotification[]
+  admissionEmailBatches AdmissionEmailBatch[]
+  admissionEmailPreference AdmissionEmailPreference?
 
   @@map("user")
 }
@@ -147,6 +151,9 @@ model OutboxEvent {
   invitationId String?
   registrationId String?
   photoRevisionId String?
+  admissionBatchId String? @unique
+  availableAt DateTime @default(now()) @db.Timestamptz(6)
+  admissionBatch AdmissionEmailBatch? @relation(fields:[organizationId,admissionBatchId],references:[organizationId,id],onDelete:Restrict)
   type String
   payload Json
   status String @default("pending")
@@ -309,6 +316,7 @@ model Registration {
   events RegistrationEvent[]
   outboxEvents OutboxEvent[]
   entries Entry[]
+  admissionEmailBatches AdmissionEmailBatch[]
   @@unique([organizationId, id])
   @@unique([editionId, personId])
   @@index([organizationId, editionId, createdAt])
@@ -316,6 +324,8 @@ model Registration {
 }
 
 model Entry {
+  reviewGenerations WorkReviewGeneration[]
+  decisions WorkDecision[]
   juryWorks JuryReleaseWork[]
   id String @id @default(uuid())
   organizationId String
@@ -331,6 +341,66 @@ model Entry {
   @@unique([organizationId, registrationId, id])
   @@index([organizationId, registrationId])
   @@map("entry")
+}
+model WorkReviewGeneration {
+ entryId String @id
+ organizationId String
+ registrationId String
+ version Int
+ entry Entry @relation(fields:[organizationId,registrationId,entryId],references:[organizationId,registrationId,id],onDelete:Cascade)
+ @@map("work_review_generation")
+}
+
+// Mutations and projections use narrow SQL capabilities. Runtime roles cannot
+// update decision history or read these tables outside the documented policies.
+model WorkDecision {
+ id String @id @default(dbgenerated("gen_random_uuid()::text"))
+ organizationId String
+ registrationId String
+ entryId String
+ version Int
+ content Json
+ state String
+ reason String?
+ actorUserId String
+ createdAt DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+ entry Entry @relation(fields:[organizationId,registrationId,entryId],references:[organizationId,registrationId,id],onDelete:Restrict)
+ actor User @relation(fields:[actorUserId],references:[id],onDelete:Restrict)
+ notifications AdmissionNotification[]
+ @@unique([entryId,version])
+ @@unique([organizationId,registrationId,entryId,id])
+ @@map("work_decision")
+}
+model AdmissionNotification {
+ id String @id
+ organizationId String
+ registrationId String
+ entryId String
+ recipientUserId String
+ readAt DateTime? @db.Timestamptz(6)
+ decision WorkDecision @relation(fields:[organizationId,registrationId,entryId,id],references:[organizationId,registrationId,entryId,id],onDelete:Restrict)
+ recipient User @relation(fields:[recipientUserId],references:[id],onDelete:Restrict)
+ @@index([recipientUserId,id],map:"admission_notification_owner")
+ @@map("admission_notification")
+}
+model AdmissionEmailPreference {
+ userId String @id
+ enabled Boolean @default(true)
+ user User @relation(fields:[userId],references:[id],onDelete:Restrict)
+ @@map("admission_email_preference")
+}
+model AdmissionEmailBatch {
+ id String @id @default(dbgenerated("gen_random_uuid()::text"))
+ organizationId String
+ registrationId String
+ recipientUserId String
+ dueAt DateTime @db.Timestamptz(6)
+ registration Registration @relation(fields:[organizationId,registrationId],references:[organizationId,id],onDelete:Restrict)
+ recipient User @relation(fields:[recipientUserId],references:[id],onDelete:Restrict)
+ outboxEvents OutboxEvent[]
+ @@unique([registrationId,recipientUserId,dueAt])
+ @@unique([organizationId,id])
+ @@map("admission_email_batch")
 }
 
 model Photo {

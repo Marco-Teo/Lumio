@@ -465,3 +465,13 @@ Non si può ricavare una protezione affidabile cancellando solo parole da un tit
 
 Voto, punteggi, risultati, classifiche e interfaccia completa restano esclusi.
 Fonte FIAF: [regolamento definitivo 2027, §1.3 p.6](https://fiaf.net/wp-content/uploads/2026/09/REGOLAMENTO-CONCORSI-REVISIONE-2027_CN-23-09-26.pdf).
+
+## B2.4 — Ammissione prima dei nuovi congelamenti
+
+I nuovi manifest includono soltanto opere tecnicamente complete e ammesse nella
+versione dei contenuti esaminata. Il controllo è atomico nel database. I manifest
+già congelati rimangono invariati e non ricevono ammissioni retroattive.
+Le opere non selezionate restano esaminabili, senza poter essere aggiunte a un
+manifest già chiuso. Preparazione, rilascio, calendario e accesso giuria mantengono
+i controlli B2.1–B2.3b. Titoli e anteprime della revisione amministrativa non
+entrano nella proiezione anonima. Vedere [WORK-ADMISSION.md](WORK-ADMISSION.md).

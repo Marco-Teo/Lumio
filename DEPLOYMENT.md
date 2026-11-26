@@ -247,3 +247,25 @@ anche nei vecchi percorsi di accettazione invito/iscrizione. Non rimuovere tabel
 trigger o FK dopo la creazione di incarichi/manifest e non cancellare manifest
 per annullare una selezione: le rettifiche richiedono un futuro flusso versionato.
 Nessuna migrazione o distribuzione automatica su sviluppo/produzione.
+
+## B2.4 — Ordine di distribuzione (non eseguito automaticamente)
+
+La migrazione `202611250022_work_admission` aggiunge ammissioni, contatore dei
+contenuti, notifiche, preferenza email e batch, mantenendo i manifest storici.
+Prima fare backup e verificare la migrazione in un ambiente isolato.
+
+1. Applicare la migrazione 22 dopo la 21, con autorizzazione dell'operatore.
+2. Aggiornare tutte le istanze worker; fermare quelle precedenti prima di abilitare
+   la nuova interfaccia. I vecchi worker non riconoscono `admission.digest`.
+3. Distribuire il web aggiornato e verificare ammissione, notifica proprietaria,
+   outbox e preparazione giuria con dati sintetici.
+
+Non rimuovere tabelle, decisioni o notifiche per un rollback. Dopo la creazione
+di eventi B2.4 conservare un worker compatibile finché esistono eventi da gestire.
+Un web precedente non offre l'interfaccia di ammissione e i nuovi congelamenti
+rimangono correttamente bloccati dal database. Non aggirare il controllo SQL.
+Nessun trasporto email remoto è configurato automaticamente.
+
+La colonna `availableAt` usa un default non volatile. Restano necessari lock DDL
+e verifiche dei vincoli sui record esistenti: misurare l'upgrade su una copia
+realistica prima del rilascio; non è promesso un aggiornamento senza interruzioni.

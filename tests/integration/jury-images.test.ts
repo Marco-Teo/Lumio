@@ -232,6 +232,9 @@ test('private jury preparation is frozen, durable, fenced and never grants jury 
         );
       },
     );
+    await (
+      await import('../fixtures/admit-ready')
+    ).admitReady(actor, org, edition.id);
     const candidates = await juryPreparationCandidates(
       actor,
       org,
@@ -526,6 +529,9 @@ test('private jury preparation is frozen, durable, fenced and never grants jury 
       },
     );
   } finally {
+    await (
+      await import('../fixtures/admit-ready')
+    ).cleanupAdmissions(owner, org);
     await runtime?.close();
     for (const table of [
       'jury_image',

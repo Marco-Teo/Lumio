@@ -8,6 +8,7 @@ import { competitionFormIssues } from '../../lib/competition-errors';
 export async function competitionRequest(request: Request) {
   if (
     request.method !== 'GET' &&
+    request.method !== 'HEAD' &&
     request.headers.get('origin') !== new URL(process.env.APP_URL ?? '').origin
   )
     throw new AccessError(403);

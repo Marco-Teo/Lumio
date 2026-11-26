@@ -265,3 +265,20 @@ verificato dai test e non va descritto come un'autorizzazione indipendente dai G
 Regole per sezione derivate esclusivamente da snapshot immutabili e ID versionati;
 policy sconosciute non producono un fallback permissivo nell'elaborazione.
 Originali e metadati non vengono trasformati. I limiti tecnici restano invariati.
+
+## Ammissione amministrativa B2.4
+
+Le decisioni sono append-only per i ruoli applicativi. Le capability SQL
+verificano organizzazione attiva, appartenenza amministrativa, email verificata
+e MFA; le mutazioni HTTP verificano anche sessione, Origin e input strict.
+Il contatore dei contenuti e i lock impediscono il riutilizzo di decisioni
+obsolete. Soltanto i nuovi congelamenti richiedono ammissioni valide.
+
+Le anteprime amministrative usano un endpoint distinto, privato e senza cache;
+non concedono accesso agli originali o alle copie giuria. Le notifiche sono
+riservate al proprietario e separate dall'audit. Il worker riceve una proiezione
+email minima dal batch outbox, senza accesso diretto alle decisioni, ai profili
+o ai nuovi contatori. Tutte le nuove tabelle hanno RLS forzata.
+
+Vedere [WORK-ADMISSION.md](WORK-ADMISSION.md) per idempotenza, limiti SMTP/SES e
+comportamento delle revisioni successive.

@@ -205,3 +205,16 @@ Le modifiche calendario e la riapertura usano versioni e clock_timestamp dopo
 i lock. concludedAt/finalizedAt sono marker protetti riservati a futuri flussi;
 il runtime ordinario non può impostarli. Il relativo controllo temporale non
 autorizza consultazione o voto: nessun rilascio di copie è implementato in B2.1.
+
+## B2.4 — Decisioni e notifiche
+
+La migrazione 22 introduce `work_decision` (storia append-only),
+`work_review_generation` (contatore derivato per opera), `admission_notification`,
+`admission_email_preference` e `admission_email_batch`. Le FK composite legano
+opera, iscrizione e organizzazione. Il contatore segue il ciclo dell'opera;
+decisioni e notifiche non vengono eliminate automaticamente.
+
+L'outbox aggiunge `admissionBatchId` e `availableAt`; mantiene i vincoli univoci
+esistenti per tipo/iscrizione e tipo/revisione. Il nuovo tipo usa un'identità
+batch separata. I controlli di stato, RLS, capability e lock sono definiti in SQL.
+Non è previsto alcun backfill di ammissioni per manifest storici.

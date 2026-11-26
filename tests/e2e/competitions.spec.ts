@@ -651,7 +651,10 @@ test('organizer configures, versions, publishes and archives an edition', async 
         })
       ).coverVersion,
     ).toBeNull();
-    await page.getByRole('link', { name: 'Il tuo account' }).click();
+    await page
+      .getByRole('navigation', { name: 'Navigazione principale' })
+      .getByRole('link', { name: 'Account', exact: true })
+      .click();
     await page.getByRole('link', { name: 'Torna alla home' }).click();
     await expect(page).toHaveURL('/');
     // New editions can start with either profile without an existing-draft confirmation.

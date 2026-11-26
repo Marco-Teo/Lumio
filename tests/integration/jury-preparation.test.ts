@@ -502,6 +502,9 @@ test('jury preparation freezes explicit revisions but opens no jury access', asy
           juryPreparationCandidates(actor, orgA, openEdition.id, 1),
           /scadenza/,
         );
+        await (
+          await import('../fixtures/admit-ready')
+        ).admitReady(actor, orgA, edition.id);
         const candidates = await juryPreparationCandidates(
           actor,
           orgA,
@@ -1415,6 +1418,12 @@ test('jury preparation freezes explicit revisions but opens no jury access', asy
     );
   } finally {
     const where = { organizationId: { in: [orgA, orgB] } };
+    await (
+      await import('../fixtures/admit-ready')
+    ).cleanupAdmissions(owner, orgA);
+    await (
+      await import('../fixtures/admit-ready')
+    ).cleanupAdmissions(owner, orgB);
     await owner.juryReleasePhoto.deleteMany({ where });
     await owner.juryReleaseWork.deleteMany({ where });
     await owner.juryRelease.deleteMany({ where });

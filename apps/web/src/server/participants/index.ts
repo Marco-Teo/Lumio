@@ -309,15 +309,18 @@ export async function saveRegistrationProfile(
 export async function organizationRegistrations(
   actor: ParticipantActor & { twoFactorEnabled?: boolean | null },
   organizationId: string,
+  page = 0,
 ) {
+  z.number().int().min(0).max(100000).parse(page);
   if (!actor.emailVerified) throw new AccessError(403);
   requireAdministrativeMfa(actor);
   return withOrganization(actor.id, organizationId, async (tx, membership) => {
     if (membership.role !== 'admin') throw new AccessError(403);
     const rows = await tx.registration.findMany({
       where: { organizationId },
-      orderBy: { createdAt: 'desc' },
-      take: 100,
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+      take: 20,
+      skip: page * 20,
       select: {
         id: true,
         editionId: true,

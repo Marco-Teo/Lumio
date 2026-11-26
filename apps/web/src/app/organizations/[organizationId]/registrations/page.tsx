@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { z } from 'zod';
 import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { authentication } from '../../../../server/auth';
@@ -10,10 +11,20 @@ import {
 } from '../../../../lib/participants';
 export default async function OrganizationRegistrations({
   params,
+  searchParams,
 }: {
   params: Promise<{ organizationId: string }>;
+  searchParams: Promise<{ page?: string }>;
 }) {
   const { organizationId } = await params;
+  const result = z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(100000)
+    .safeParse((await searchParams).page ?? 0);
+  if (!result.success) notFound();
+  const page = result.data;
   const session = await authentication().api.getSession({
     headers: await headers(),
   });
@@ -23,6 +34,7 @@ export default async function OrganizationRegistrations({
     registrations = await organizationRegistrations(
       session.user,
       organizationId,
+      page,
     );
   } catch (error) {
     if (error instanceof AccessError && error.status === 404) notFound();
@@ -40,14 +52,11 @@ export default async function OrganizationRegistrations({
   }
   return (
     <main className="platform">
-      <nav className="actions">
-        <Link href={`/organizations/${organizationId}`}>
-          Gestione competizioni
-        </Link>
-        <Link href="/account">Il tuo account</Link>
-      </nav>
       <h1>Iscrizioni dell’organizzazione</h1>
-      <p>Ultime 100 bozze. Le iscrizioni non sono ancora definitive.</p>
+      <p>
+        Pagina {page + 1}, fino a 20 iscrizioni. L’ammissione riguarda le
+        singole opere: apri l’edizione per esaminarle.
+      </p>
       <div className="table-scroll">
         <table>
           <thead>
@@ -67,7 +76,13 @@ export default async function OrganizationRegistrations({
                     {snapshot.profile.firstName} {snapshot.profile.lastName}
                   </td>
                   <td>{snapshot.email}</td>
-                  <td>{registration.editionName}</td>
+                  <td>
+                    <Link
+                      href={`/organizations/${organizationId}/editions/${registration.editionId}/works`}
+                    >
+                      {registration.editionName} — Iscrizioni e opere
+                    </Link>
+                  </td>
                   <td>{registrationStatusLabels[registration.status]}</td>
                 </tr>
               );
@@ -75,6 +90,12 @@ export default async function OrganizationRegistrations({
           </tbody>
         </table>
       </div>
+      <nav className="actions" aria-label="Pagine iscrizioni">
+        {page > 0 && <Link href={`?page=${page - 1}`}>Precedenti</Link>}
+        {registrations.length === 20 && (
+          <Link href={`?page=${page + 1}`}>Successive</Link>
+        )}
+      </nav>
       {!registrations.length && (
         <p>Nessuna iscrizione in questa organizzazione.</p>
       )}

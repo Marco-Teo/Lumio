@@ -37,11 +37,6 @@ export default async function OrganizationCompetitions({
   }
   return (
     <main className="platform">
-      <nav className="actions">
-        <Link href="/">Home</Link>
-        <Link href="/organizations">Le tue organizzazioni</Link>
-        <Link href="/account">Il tuo account</Link>
-      </nav>
       <div className="page-heading">
         <p className="eyebrow">AREA ORGANIZZATORE</p>
         <h1>{data.organization.name}</h1>
@@ -53,9 +48,6 @@ export default async function OrganizationCompetitions({
         className="actions organization-actions"
         aria-label="Gestione organizzazione"
       >
-        <Link href={`/organizations/${organizationId}/registrations`}>
-          Iscrizioni dell’organizzazione
-        </Link>
         <Link href="#organization-contests">
           Vai ai concorsi e alle edizioni
         </Link>
