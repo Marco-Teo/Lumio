@@ -44,7 +44,8 @@ le API B2.3a: questo intervento non modifica le loro autorizzazioni.
 
 Decisione, audit, notifica e outbox sono registrati nella stessa transazione.
 La notifica è disponibile soltanto dopo il commit e soltanto al proprietario;
-conserva letto/non letto e indica se l'esito è superato. L'iscrizione mostra
+conserva letto/non letto. La lista ordinaria mostra una sola notifica corrente
+per opera; lo storico rimane conservato internamente. L'iscrizione mostra
 anche lo stato corrente delle opere, comprese quelle ancora da esaminare.
 
 Le email sono aggregate in finestre fisse di cinque minuti, per iscrizione e
@@ -87,6 +88,57 @@ dimostra il funzionamento di SES in produzione.
   non compaiono fra le opere che richiedono un'ammissione retroattiva.
 - La migrazione è verificata anche su dati popolati, manifest già congelati e
   connessioni con funzioni già utilizzate prima dell'upgrade.
+
+## B2.4.1 — Proiezione e interfaccia
+
+La migrazione 23 aggiunge soltanto due funzioni SQL STABLE di lettura, senza
+modificare la migrazione 22, tabelle, colonne, decisioni, audit, outbox o manifest.
+L'ultima versione della decisione identifica l'evento corrente per opera; solo
+dopo questa selezione si ordinano gli eventi per data decrescente e ID decrescente
+come spareggio, e si applica la paginazione. Totale e non lette condividono lo
+snapshot della risposta. Una nuova decisione ha una nuova notifica non letta;
+leggere quella precedente non legge automaticamente la successiva.
+Una revisione opaca dell'elenco, derivata dagli eventi proprietari immutabili,
+accompagna la paginazione. Se cambia durante la consultazione di una pagina
+successiva, il server restituisce la prima pagina aggiornata nello stesso snapshot
+e l'interfaccia lo comunica. Non si mescolano pagine di revisioni differenti;
+la revisione non è una credenziale di accesso e non viene salvata in modo persistente.
+Segnare una notifica come letta aggiorna i conteggi senza cambiare pagina, poiché
+non modifica l'ordine dell'elenco.
+
+L'invalidazione mostra «Da riesaminare»: la decisione precedente è documentata
+come non più valida e non viene inventata una nuova decisione o data. La verifica
+tecnica rimane distinta nelle schede delle opere del partecipante. Le letture di
+opere e ammissioni condividono uno snapshot Repeatable Read.
+
+La campanella autenticata mostra le tre notifiche correnti più recenti, comprese
+quelle lette, e il contatore delle sole non lette. Il dropdown usa il medesimo feed
+autorizzato della lista, senza una seconda fonte di verità. Il collegamento a una
+voce cerca nelle pagine autorizzate e la evidenzia temporaneamente senza segnarla
+come letta. Se è stata sostituita, viene indicato l’esito corrente della stessa
+opera. Cambi concorrenti del feed richiedono una nuova ricerca coerente; dopo
+due tentativi l’interfaccia invita a riaprire la voce. Non viene esposto lo storico.
+L’intera scheda è cliccabile tramite un link nativo esteso, con il pulsante
+«Segna come letta» separato. Nel dropdown apre la notifica; nella lista apre
+l’iscrizione e porta il focus all’opera corrispondente, se ancora presente.
+Conteggio, notifiche ed esiti
+sono aggiornati ogni 30 secondi mentre la pagina è visibile e al ritorno sulla
+pagina; la lettura di una notifica aggiorna esplicitamente il conteggio. Non si
+tratta di notifiche push e non sono memorizzati dati in storage browser persistenti.
+
+Le miniature passano da GET/HEAD proprietari dedicati, senza parametro per gli
+originali. Si usa la prima fotografia della decisione solo se è ancora attiva e
+nella medesima revisione corrente, con anteprima pronta e chiave canonica.
+Sostituzione, rimozione, perdita dell'accesso o indisponibilità producono un
+placeholder. Nessun fallback a originali, immagini giuria o URL pubblici.
+
+Le anteprime amministrative si aprono in un dialogo nativo con Escape e ritorno
+del focus. Il rifiuto richiede una motivazione verificata localmente e sul server,
+più conferma esplicita; annullamento ed errori conservano il testo. La motivazione
+è modificabile solo con «Rifiuta»: tornando temporaneamente ad «Ammetti» la bozza
+rimane locale, ma non viene inviata con l’ammissione. Revisioni obsolete restano
+bloccate fino al riesame esplicito. L'esito viene
+confermato soltanto dopo la risposta positiva del server.
 
 ## Limiti operativi
 

@@ -269,3 +269,13 @@ Nessun trasporto email remoto è configurato automaticamente.
 La colonna `availableAt` usa un default non volatile. Restano necessari lock DDL
 e verifiche dei vincoli sui record esistenti: misurare l'upgrade su una copia
 realistica prima del rilascio; non è promesso un aggiornamento senza interruzioni.
+
+## B2.4.1 — Proiezioni delle notifiche
+
+Applicare la migrazione `202611260023_admission_notification_projection` dopo la 22
+e prima del nuovo web. Non modifica dati o strutture tabellari; aggiunge capability
+di lettura proprietarie. Il worker e i contratti outbox non cambiano. Il vecchio
+web resta compatibile dopo la migrazione; il nuovo richiede entrambe le funzioni.
+Non distribuire il nuovo web su un database ancora fermo alla migrazione 22.
+I test usano soltanto database isolati. L'applicazione della 23 al database locale
+`lumio` richiede autorizzazione esplicita, distinta dalle verifiche automatizzate.

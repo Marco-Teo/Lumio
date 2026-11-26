@@ -277,6 +277,67 @@ test('migration 22 preserves a populated manifest and gates new freezes on prewa
       ]),
       /JURY_SELECTION_CHANGED/,
     );
+    // Migration 23 changes read projections only, even on populated pre-22 history.
+    const tableNames = (
+      await db.query(
+        "SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename",
+      )
+    ).rows.map((r: { tablename: string }) => r.tablename);
+    const contents = [];
+    for (const table of tableNames)
+      contents.push(
+        (
+          await db.query(
+            `SELECT to_jsonb(t)::text AS row FROM "${table}" t ORDER BY to_jsonb(t)::text`,
+          )
+        ).rows,
+      );
+    const columns = (
+      await db.query(
+        "SELECT table_name,column_name,data_type FROM information_schema.columns WHERE table_schema='public' ORDER BY table_name,ordinal_position",
+      )
+    ).rows;
+    await db.query(
+      await readFile(
+        resolve(
+          folder,
+          '202611260023_admission_notification_projection',
+          'migration.sql',
+        ),
+        'utf8',
+      ),
+    );
+    assert.deepEqual(
+      (
+        await db.query(
+          "SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename",
+        )
+      ).rows.map((r: { tablename: string }) => r.tablename),
+      tableNames,
+    );
+    assert.deepEqual(
+      (
+        await db.query(
+          "SELECT table_name,column_name,data_type FROM information_schema.columns WHERE table_schema='public' ORDER BY table_name,ordinal_position",
+        )
+      ).rows,
+      columns,
+    );
+    for (const [i, table] of tableNames.entries())
+      assert.deepEqual(
+        (
+          await db.query(
+            `SELECT to_jsonb(t)::text AS row FROM "${table}" t ORDER BY to_jsonb(t)::text`,
+          )
+        ).rows,
+        contents[i],
+        table,
+      );
+    const projected = (
+      await db.query('SELECT admission_current_notifications(NULL,0) AS feed')
+    ).rows[0].feed;
+    assert.equal(projected.total, 0);
+    assert.equal(projected.unread, 0);
   } finally {
     await db.end();
     await root.end();

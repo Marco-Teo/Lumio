@@ -1938,3 +1938,266 @@ button.icon-button {
     padding-inline: 40px;
   }
 }
+/* B2.4.1: retain the existing dark/gold tokens and native dialog behavior. */
+.notification-bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  flex-shrink: 0;
+}
+.notification-count {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 18px;
+  padding: 1px 4px;
+  border-radius: 20px;
+  background: var(--gold);
+  color: #101114;
+  font-size: 11px;
+  text-align: center;
+}
+.admission-notice {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 16px;
+  padding-block: 20px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.notice-thumbnail {
+  display: block;
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.notice-placeholder {
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  font-size: 10px;
+  text-align: center;
+}
+.lumio-dialog {
+  width: min(880px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 20px;
+  border: 1px solid var(--gold);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--cream);
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.lumio-dialog::backdrop {
+  background: #000b;
+}
+.dialog-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.dialog-heading h2 {
+  min-width: 0;
+}
+.dialog-heading button {
+  flex-shrink: 0;
+}
+.review-preview {
+  margin-block: 12px;
+}
+.review-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 16px;
+}
+.review-photos > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.review-photos .private-preview-button {
+  width: 100%;
+}
+.review-photos .private-preview-button img {
+  width: 100%;
+  height: 180px;
+  object-fit: contain;
+}
+.private-preview-button {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  cursor: zoom-in;
+  overflow: hidden;
+}
+.private-preview-button img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.review-enlarged {
+  display: block;
+  width: 100%;
+  max-height: 70dvh;
+  object-fit: contain;
+}
+.rejection-reason {
+  white-space: pre-wrap;
+}
+.entry-admission {
+  font-weight: 600;
+}
+@media (max-width: 390px) {
+  .admission-notice {
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 10px;
+  }
+  .notice-thumbnail {
+    width: 56px;
+    height: 56px;
+  }
+  .dialog-heading {
+    flex-wrap: wrap;
+  }
+}
+/* Shared horizontal grid for the public header, footer and mobile pages. */
+.header-inner {
+  max-width: 1440px;
+  padding-inline: 40px;
+}
+@media (max-width: 1023px) {
+  .header-inner,
+  .footer-inner,
+  .admin-mobile-toolbar,
+  main {
+    padding-inline: 32px;
+  }
+}
+@media (max-width: 639px) {
+  .header-inner,
+  .footer-inner,
+  .admin-mobile-toolbar,
+  main {
+    padding-inline: 20px;
+  }
+  .app-footer {
+    padding-block: 28px 20px;
+  }
+  .footer-grid {
+    gap: 24px;
+  }
+  .app-footer h2 {
+    margin-bottom: 10px;
+  }
+  .footer-bottom {
+    margin-top: 24px;
+    padding-top: 16px;
+  }
+}
+.notification-control {
+  display: inline-flex;
+}
+button.notification-bell {
+  padding: 0;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  border-color: transparent;
+  background: transparent;
+}
+.notification-dropdown {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(420px, calc(100vw - 24px));
+  max-height: calc(100dvh - 100px);
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  box-shadow: 0 12px 32px #0008;
+  overflow-wrap: anywhere;
+}
+.notification-dropdown h2 {
+  font-size: 18px;
+  margin: 0 0 12px;
+}
+.notification-latest {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+}
+.notification-latest li {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 12px;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.notification-latest .notice-thumbnail {
+  width: 56px;
+  height: 56px;
+}
+.notification-latest .notice-placeholder {
+  font-size: 9px;
+  line-height: 1.2;
+}
+.notification-latest p {
+  margin: 4px 0;
+}
+.notification-latest a {
+  font-weight: 700;
+}
+.notification-latest button {
+  max-width: 100%;
+  margin-top: 8px;
+}
+.notice-selected {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+  border-radius: 8px;
+  background: var(--sage);
+  scroll-margin-block: 100px;
+}
+/* Stretched native links keep cards clickable without nesting interactive controls. */
+.notice-card {
+  position: relative;
+  isolation: isolate;
+  border-radius: 8px;
+}
+.notice-card-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 8px;
+}
+.notice-card .notice-card-action {
+  position: relative;
+  z-index: 2;
+}
+.notice-card:hover {
+  background: var(--sage);
+}
+.notice-card:has(.notice-card-link:focus-visible) {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+.entry-card {
+  scroll-margin-block-start: 100px;
+}
+.entry-card:target {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}

@@ -11,6 +11,8 @@ import {
   sectionPhotoRulesLabel,
 } from '../../../lib/fiaf-photo-policy';
 import { Icon } from '../../components/ui-icon';
+import { admissionStateLabel } from '../../../lib/admissions';
+import { useVisibleRefresh } from '../../../lib/use-visible-refresh';
 
 type Entries = Awaited<ReturnType<typeof listEntries>>;
 type UploadItem = {
@@ -45,6 +47,7 @@ const errors: Record<string, string> = {
 };
 async function api(url: string, method = 'GET', data?: unknown) {
   const response = await fetch(url, {
+    cache: 'no-store',
     method,
     headers: data ? { 'Content-Type': 'application/json' } : undefined,
     body: data ? JSON.stringify(data) : undefined,
@@ -80,10 +83,37 @@ export function EntriesEditor({
   const batchRunning = useRef(false);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [selectionError, setSelectionError] = useState('');
+  const readSequence = useRef(0);
   const reload = useCallback(async () => {
+    const sequence = ++readSequence.current;
     const data = await api(base);
-    setEntries(data.entries);
+    if (sequence === readSequence.current) setEntries(data.entries);
   }, [base]);
+  const refresh = useCallback(() => {
+    void reload().catch(() =>
+      setError(
+        'Impossibile aggiornare gli esiti. Usa Aggiorna esiti per riprovare.',
+      ),
+    );
+  }, [reload]);
+  useVisibleRefresh(refresh);
+  useEffect(() => {
+    const focusWork = () => {
+      if (!window.location.hash.startsWith('#entry-')) return;
+      const work = document.getElementById(window.location.hash.slice(1));
+      work?.scrollIntoView({ block: 'start' });
+      work?.focus({ preventScroll: true });
+    };
+    focusWork();
+    window.addEventListener('hashchange', focusWork);
+    return () => window.removeEventListener('hashchange', focusWork);
+  }, [registrationId]);
+  useEffect(
+    () => () => {
+      readSequence.current++;
+    },
+    [],
+  );
   const pending = entries.some((entry) =>
     entry.photos.some(
       (photo) =>
@@ -109,6 +139,7 @@ export function EntriesEditor({
     try {
       await action();
       await reload();
+      window.dispatchEvent(new Event('lumio:entries-changed'));
       setMessage(success);
     } catch (error) {
       setError(
@@ -742,6 +773,8 @@ export function EntriesEditor({
           return (
             <article
               className="entry-card"
+              id={`entry-${entry.id}`}
+              tabIndex={-1}
               key={entry.id}
               aria-label={entry.title}
             >
@@ -752,7 +785,7 @@ export function EntriesEditor({
                 </div>
                 <div className="entry-tools">
                   <span className="badge badge-sage">
-                    {complete ? 'Fotografie conformi' : 'Da completare'}
+                    {complete ? 'Tecnica: superata' : 'Tecnica: da verificare'}
                   </span>
                   {editable && (
                     <button
@@ -769,9 +802,11 @@ export function EntriesEditor({
                 </div>
               </div>
               <p>
-                {ready}{' '}
-                {ready === 1 ? 'fotografia conforme' : 'fotografie conformi'} su{' '}
-                {entry.photos.length}{' '}
+                Verifica tecnica: {ready}{' '}
+                {ready === 1
+                  ? 'fotografia verificata'
+                  : 'fotografie verificate'}{' '}
+                su {entry.photos.length}{' '}
                 {entry.photos.length === 1 ? 'caricata' : 'caricate'}.
                 Richieste:{' '}
                 {section.minImages === section.maxImages
@@ -779,6 +814,16 @@ export function EntriesEditor({
                   : `da ${section.minImages} a ${section.maxImages}`}
                 .
               </p>
+              <p className="entry-admission">
+                Decisione amministrativa:{' '}
+                {admissionStateLabel(
+                  entry.admission ?? { state: 'pending', needsReview: false },
+                )}
+                .
+              </p>
+              {entry.admission?.reason && (
+                <p>Motivazione: {entry.admission.reason}</p>
+              )}
               {editable && (
                 <details>
                   <summary>Modifica opera</summary>
@@ -845,7 +890,7 @@ export function EntriesEditor({
                         {status === 'pending'
                           ? 'Elaborazione in corso…'
                           : status === 'ready'
-                            ? 'Conforme alle regole dell’edizione'
+                            ? 'Verifica tecnica superata. L’ammissione amministrativa è indicata separatamente.'
                             : (errors[revision.processing?.errorCode ?? ''] ??
                               'Elaborazione non riuscita.')}
                       </p>

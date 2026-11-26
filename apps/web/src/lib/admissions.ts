@@ -39,6 +39,15 @@ export const admissionLabels = {
   admitted: 'Ammessa',
   rejected: 'Rifiutata',
 } as const;
+export function admissionStateLabel(value: {
+  state: keyof typeof admissionLabels;
+  needsReview: boolean;
+  historicalFrozen?: boolean;
+}) {
+  if (value.historicalFrozen)
+    return 'Nel manifest storico: ammissione retroattiva non richiesta';
+  return value.needsReview ? 'Da riesaminare' : admissionLabels[value.state];
+}
 export const workReviewSchema = z.object({
   id: z.string(),
   registrationId: z.string(),
@@ -99,7 +108,18 @@ export const admissionOwnerStateSchema = z.object({
   historicalFrozen: z.boolean(),
 });
 export const admissionFeedSchema = z.object({
-  items: z.array(admissionNoticeSchema),
+  items: z.array(
+    admissionNoticeSchema.extend({
+      currentState: z.enum(['pending', 'admitted', 'rejected']),
+      needsReview: z.boolean(),
+      available: z.boolean(),
+      thumbnailAvailable: z.boolean(),
+    }),
+  ),
   states: z.array(admissionOwnerStateSchema),
   enabled: z.boolean(),
+  total: z.number().int().min(0),
+  unread: z.number().int().min(0),
+  page: z.number().int().min(0),
+  revision: z.string().regex(/^[a-f0-9]{64}$/),
 });

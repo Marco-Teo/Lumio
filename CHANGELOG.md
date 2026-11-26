@@ -305,3 +305,13 @@ Verifiche: 63 unit test, 53 test di integrazione e 9 E2E superati, oltre a lint,
   minuti tramite outbox e worker esistenti, con preferenza dedicata.
 - Navigazione contestuale e testi distinti per verifica tecnica e ammissione.
 - Migrazione 22: nessuna ammissione retroattiva o modifica ai manifest storici.
+
+## B2.4.1 — Modifiche locali
+
+- Anteprime amministrative cliccabili in dialogo accessibile; motivazione del
+  rifiuto validata in linea e conferma esplicita prima della richiesta.
+- Notifica corrente per opera, ordinamento per ultima decisione e conteggi SQL
+  coerenti; storico interno, email aggregate e audit conservati.
+- Campanella autenticata, miniature proprietarie e distinzione esplicita tra
+  verifica tecnica, ammissione e contenuti da riesaminare.
+- Migrazione 23 limitata alle capability di lettura, senza nuove tabelle o colonne.

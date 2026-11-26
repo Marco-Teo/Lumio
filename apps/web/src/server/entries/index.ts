@@ -10,6 +10,7 @@ import { AccessError } from '../authorization';
 import { CompetitionError } from '../competitions';
 import { editionSchema } from '../../lib/competitions';
 import { sectionPhotoRules } from '../../lib/fiaf-photo-policy';
+import { admissionOwnerStateSchema } from '../../lib/admissions';
 
 const revisionSelect = {
   id: true,
@@ -35,6 +36,7 @@ async function scope<T>(
     tx: Prisma.TransactionClient,
     registration: Awaited<ReturnType<typeof ownRegistration>>,
   ) => Promise<T>,
+  consistentRead = false,
 ) {
   if (!actor.emailVerified)
     throw new AccessError(403, 'Verifica la tua email.');
@@ -55,7 +57,10 @@ async function scope<T>(
       }
       return action(tx, registration);
     },
-    { timeout: 25000 },
+    {
+      timeout: 25000,
+      ...(consistentRead ? { isolationLevel: 'RepeatableRead' as const } : {}),
+    },
   );
 }
 async function log(
@@ -80,28 +85,50 @@ export async function listEntries(
   actor: ParticipantActor,
   registrationId: string,
 ) {
-  return scope(actor, registrationId, false, (tx) =>
-    tx.entry.findMany({
-      where: { registrationId, active: true },
-      orderBy: { createdAt: 'asc' },
-      select: {
-        id: true,
-        sectionCode: true,
-        title: true,
-        version: true,
-        photos: {
-          where: { active: true },
-          orderBy: { position: 'asc' },
-          select: {
-            id: true,
-            position: true,
-            title: true,
-            currentRevision: true,
-            revisions: { orderBy: { number: 'desc' }, select: revisionSelect },
+  return scope(
+    actor,
+    registrationId,
+    false,
+    async (tx) => {
+      const entries = await tx.entry.findMany({
+        where: { registrationId, active: true },
+        orderBy: { createdAt: 'asc' },
+        select: {
+          id: true,
+          sectionCode: true,
+          title: true,
+          version: true,
+          photos: {
+            where: { active: true },
+            orderBy: { position: 'asc' },
+            select: {
+              id: true,
+              position: true,
+              title: true,
+              currentRevision: true,
+              revisions: {
+                orderBy: { number: 'desc' },
+                select: revisionSelect,
+              },
+            },
           },
         },
-      },
-    }),
+      });
+      const [{ items }] = await tx.$queryRaw<
+        { items: unknown }[]
+      >`SELECT public.admission_owner_states(${registrationId}) AS items`;
+      const states = new Map(
+        z
+          .array(admissionOwnerStateSchema)
+          .parse(items)
+          .map((state) => [state.entryId, state]),
+      );
+      return entries.map((entry) => ({
+        ...entry,
+        admission: states.get(entry.id) ?? null,
+      }));
+    },
+    true,
   );
 }
 export async function createEntry(

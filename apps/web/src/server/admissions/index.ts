@@ -205,18 +205,67 @@ export async function notificationFeed(
   actor: { id: string; emailVerified: boolean },
   registration: string | null,
   page: number,
+  expectedRevision?: string,
 ) {
   if (!actor.emailVerified) throw new AccessError(403);
   z.number().int().min(0).max(100000).parse(page);
+  if (expectedRevision !== undefined)
+    z.string()
+      .regex(/^[a-f0-9]{64}$/)
+      .parse(expectedRevision);
   return database().$transaction(async (tx) => {
     await tx.$executeRaw`SELECT set_config('app.user_id',${actor.id},true)`;
-    // One statement: STABLE projections and the preference share the same snapshot.
-    const [feed] = await tx.$queryRaw<
-      { items: unknown; states: unknown; enabled: boolean }[]
-    >`
-   SELECT public.admission_inbox(${registration},${page}) AS items,
-   CASE WHEN ${registration}::text IS NULL THEN '[]'::jsonb ELSE public.admission_owner_states(${registration}) END AS states,
-   coalesce((SELECT enabled FROM public.admission_email_preference WHERE "userId"=${actor.id}),true) AS enabled`;
+    // Deduplication, counts, current states and pagination share one SQL snapshot.
+    const [{ feed }] = await tx.$queryRaw<{ feed: unknown }[]>`
+      WITH revision AS MATERIALIZED (
+        SELECT encode(sha256(convert_to(coalesce(string_agg(id,'|' ORDER BY id),''),'UTF8')),'hex') AS token
+        FROM public.admission_notification WHERE "recipientUserId"=${actor.id}
+      )
+      SELECT public.admission_current_notifications(${registration},
+        CASE WHEN ${page}>0 AND ${expectedRevision ?? null}::text IS NOT NULL AND revision.token<>${expectedRevision ?? null} THEN 0 ELSE ${page} END
+      )||jsonb_build_object('revision',revision.token) AS feed FROM revision`;
     return admissionFeedSchema.parse(feed);
+  });
+}
+
+export async function notificationSummary(actor: {
+  id: string;
+  emailVerified: boolean;
+}) {
+  if (!actor.emailVerified) return { unread: 0 };
+  return database().$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT set_config('app.user_id',${actor.id},true)`;
+    const [result] = await tx.$queryRaw<
+      { unread: number }[]
+    >`SELECT (public.admission_current_notifications(NULL,0)->>'unread')::integer AS unread`;
+    return z.object({ unread: z.number().int().min(0) }).parse(result);
+  });
+}
+
+export async function notificationThumbnail(
+  actor: { id: string; emailVerified: boolean },
+  id: string,
+) {
+  if (!actor.emailVerified) throw new AccessError(403);
+  z.uuid().parse(id);
+  return database().$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT set_config('app.user_id',${actor.id},true)`;
+    const [{ asset }] = await tx.$queryRaw<
+      { asset: unknown }[]
+    >`SELECT public.admission_notice_thumbnail(${id}) AS asset`;
+    const parsed = z
+      .object({
+        organizationId: z.uuid(),
+        revisionId: z.uuid(),
+        previewKey: z.string(),
+      })
+      .safeParse(asset);
+    if (
+      !parsed.success ||
+      parsed.data.previewKey !==
+        mediaKey(parsed.data.organizationId, parsed.data.revisionId, 'preview')
+    )
+      throw new AccessError(404);
+    return readMedia(parsed.data.previewKey);
   });
 }

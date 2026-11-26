@@ -1,6 +1,30 @@
 import { describe, it, expect } from 'vitest';
-import { admissionDecisionSchema } from './admissions';
+import { admissionDecisionSchema, admissionStateLabel } from './admissions';
 describe('administrative decisions', () => {
+  it('never presents an invalidated decision as a current admission', () => {
+    expect(admissionStateLabel({ state: 'admitted', needsReview: false })).toBe(
+      'Ammessa',
+    );
+    expect(admissionStateLabel({ state: 'rejected', needsReview: false })).toBe(
+      'Rifiutata',
+    );
+    expect(admissionStateLabel({ state: 'pending', needsReview: false })).toBe(
+      'Da esaminare',
+    );
+    expect(admissionStateLabel({ state: 'admitted', needsReview: true })).toBe(
+      'Da riesaminare',
+    );
+    expect(admissionStateLabel({ state: 'rejected', needsReview: true })).toBe(
+      'Da riesaminare',
+    );
+    expect(
+      admissionStateLabel({
+        state: 'pending',
+        needsReview: false,
+        historicalFrozen: true,
+      }),
+    ).toContain('ammissione retroattiva non richiesta');
+  });
   const base = { entryId: 'work', token: 'a'.repeat(64), decisionVersion: 0 };
   it('requires a nonempty rejection reason and rejects unexpected fields', () => {
     expect(

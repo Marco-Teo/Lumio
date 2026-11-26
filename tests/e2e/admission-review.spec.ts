@@ -78,6 +78,10 @@ test('review refresh preserves other work drafts, rejects obsolete drafts and up
         .getByRole('textbox', { name: /Motivazione/ })
         .fill('Reviewed current contents');
       await second.getByRole('button', { name: 'Salva decisione' }).click();
+      await page
+        .getByRole('dialog', { name: 'Conferma rifiuto' })
+        .getByRole('button', { name: 'Conferma rifiuto', exact: true })
+        .click();
       await expect(
         second.getByText('Motivazione: Reviewed current contents', {
           exact: true,
@@ -111,16 +115,36 @@ test('a delayed notification page cannot restore a superseded email preference',
   const fixture = await juryAccessFixture({
     processImages: false,
     participantSession: true,
-    beforeFreeze: async ({ org, editionId, admin, participantCookie }) => {
-      for (let version = 0; version < 20; version++) {
-        const work = (await reviewedWorks(admin, org, editionId, 0, 'all'))
-          .items[0];
+    beforeFreeze: async ({
+      owner,
+      org,
+      editionId,
+      registrationId,
+      admin,
+      participantCookie,
+    }) => {
+      for (let version = 0; version < 21; version++) {
+        const created = await owner.entry.create({
+          data: {
+            organizationId: org,
+            registrationId,
+            sectionCode: 'S',
+            title: `Synthetic notice ${version}`,
+          },
+        });
+        let work:
+          | Awaited<ReturnType<typeof reviewedWorks>>['items'][number]
+          | undefined;
+        for (let index = 0; !work; index++)
+          work = (
+            await reviewedWorks(admin, org, editionId, index, 'all')
+          ).items.find((w) => w.id === created.id);
         await decideWork(admin, org, editionId, {
           entryId: work.id,
           token: work.token,
           decisionVersion: work.decisionVersion,
-          state: version % 2 ? 'rejected' : 'admitted',
-          reason: version % 2 ? 'Synthetic review' : undefined,
+          state: 'rejected',
+          reason: 'Synthetic review',
         });
       }
       await cookies(context, participantCookie!);
@@ -138,15 +162,18 @@ test('a delayed notification page cannot restore a superseded email preference',
         captured = resolve;
       });
       let first = true;
-      await page.route('**/api/account/notifications?page=1', async (route) => {
-        if (first) {
-          first = false;
-          const response = await route.fetch();
-          captured();
-          await gate;
-          await route.fulfill({ response });
-        } else await route.continue();
-      });
+      await page.route(
+        '**/api/account/notifications?page=1*',
+        async (route) => {
+          if (first) {
+            first = false;
+            const response = await route.fetch();
+            captured();
+            await gate;
+            await route.fulfill({ response }).catch(() => {}); // An obsolete browser request may already have been cancelled.
+          } else await route.continue();
+        },
+      );
       try {
         await notices
           .getByRole('button', { name: 'Notifiche successive' })
@@ -158,11 +185,7 @@ test('a delayed notification page cannot restore a superseded email preference',
         await preference.uncheck();
         await expect(preference).toBeEnabled();
         await expect(preference).not.toBeChecked();
-        const response = page.waitForResponse((r) =>
-          r.url().endsWith('/api/account/notifications?page=1'),
-        );
         release();
-        await (await response).finished();
         await page.evaluate(
           () =>
             new Promise((resolve) =>
@@ -172,8 +195,27 @@ test('a delayed notification page cannot restore a superseded email preference',
         await expect(preference).not.toBeChecked();
       } finally {
         release();
-        await page.unroute('**/api/account/notifications?page=1');
+        await page.unroute('**/api/account/notifications?page=1*');
       }
+      const changed = (await reviewedWorks(admin, org, editionId, 0, 'all'))
+        .items[0];
+      await decideWork(admin, org, editionId, {
+        entryId: changed.id,
+        token: changed.token,
+        decisionVersion: changed.decisionVersion,
+        state: 'rejected',
+        reason: 'Synthetic pagination refresh',
+      });
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await expect(
+        notices.getByText('Pagina 1', { exact: true }),
+      ).toBeVisible();
+      await expect(notices.getByRole('status')).toContainText(
+        'Nuovi aggiornamenti',
+      );
+      await expect(notices.locator('.admission-notice').first()).toContainText(
+        changed.title,
+      );
     },
   });
   await fixture.cleanup();

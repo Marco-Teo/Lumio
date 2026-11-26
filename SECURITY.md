@@ -282,3 +282,13 @@ o ai nuovi contatori. Tutte le nuove tabelle hanno RLS forzata.
 
 Vedere [WORK-ADMISSION.md](WORK-ADMISSION.md) per idempotenza, limiti SMTP/SES e
 comportamento delle revisioni successive.
+
+## B2.4.1 — Miniature e conteggio proprietari
+
+La nuova proiezione e il conteggio verificano il destinatario autenticato e la
+proprietà dell'iscrizione sul server. La lettura di un evento precedente non
+marca come letto il successivo. La capability delle miniature verifica anche
+ultima decisione, revisione corrente, fotografia attiva e chiave preview canonica.
+GET e HEAD dell'endpoint proprietario hanno gli stessi controlli e sono no-store;
+non espongono storage key o parametri per scaricare originali. Nessun nuovo grant
+diretto sullo storico delle decisioni e nessun nuovo privilegio worker o PUBLIC.

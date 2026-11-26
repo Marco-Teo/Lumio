@@ -51,10 +51,12 @@ export const requestHeaders = (cookie: string) =>
 export async function juryAccessFixture({
   processImages = true,
   participantSession = false,
+  photosPerWork = 1,
   beforeFreeze,
 }: {
   processImages?: boolean;
   participantSession?: boolean;
+  photosPerWork?: number;
   beforeFreeze?: (context: {
     owner: PrismaClient;
     org: string;
@@ -216,9 +218,9 @@ export async function juryAccessFixture({
       sections: ['S', 'T'].map((code) => ({
         code,
         name: `Section ${code}`,
-        type: 'single' as const,
+        type: photosPerWork > 1 ? ('portfolio' as const) : ('single' as const),
         minImages: 1,
-        maxImages: 1,
+        maxImages: photosPerWork,
         feeCents: 0,
         description: '',
         theme: '',
@@ -289,46 +291,48 @@ export async function juryAccessFixture({
           title: 'Identifying private title',
         },
       });
-      const photo = await owner.photo.create({
-        data: {
-          organizationId: org,
-          registrationId: registration.id,
-          entryId: entry.id,
-          position: 1,
-          currentRevision: 1,
-        },
-      });
-      const id = randomUUID();
-      await owner.photoRevision.create({
-        data: {
-          id,
-          organizationId: org,
-          registrationId: registration.id,
-          photoId: photo.id,
-          number: 1,
-          rules: config.imageRules,
-          storageKey: mediaKey(org, id, 'original'),
-          bytes: original.length,
-          sha256: createHash('sha256').update(original).digest('hex'),
-        },
-      });
-      await owner.photoProcessing.create({
-        data: {
-          revisionId: id,
-          organizationId: org,
-          registrationId: registration.id,
-          status: 'ready',
-          previewKey: mediaKey(org, id, 'preview'),
-          width: 32,
-          height: 24,
-          format: 'png',
-        },
-      });
-      await writeImmutable(mediaKey(org, id, 'original'), original);
-      await writeImmutable(
-        mediaKey(org, id, 'preview'),
-        (await processPhoto(original, config.imageRules)).preview,
-      );
+      for (let position = 1; position <= photosPerWork; position++) {
+        const photo = await owner.photo.create({
+          data: {
+            organizationId: org,
+            registrationId: registration.id,
+            entryId: entry.id,
+            position,
+            currentRevision: 1,
+          },
+        });
+        const id = randomUUID();
+        await owner.photoRevision.create({
+          data: {
+            id,
+            organizationId: org,
+            registrationId: registration.id,
+            photoId: photo.id,
+            number: 1,
+            rules: config.imageRules,
+            storageKey: mediaKey(org, id, 'original'),
+            bytes: original.length,
+            sha256: createHash('sha256').update(original).digest('hex'),
+          },
+        });
+        await owner.photoProcessing.create({
+          data: {
+            revisionId: id,
+            organizationId: org,
+            registrationId: registration.id,
+            status: 'ready',
+            previewKey: mediaKey(org, id, 'preview'),
+            width: 32,
+            height: 24,
+            format: 'png',
+          },
+        });
+        await writeImmutable(mediaKey(org, id, 'original'), original);
+        await writeImmutable(
+          mediaKey(org, id, 'preview'),
+          (await processPhoto(original, config.imageRules)).preview,
+        );
+      }
     }
     await beforeFreeze?.({
       owner,

@@ -2,7 +2,12 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Icon } from './ui-icon';
-export function AppHeader() {
+import { NotificationBell } from './notification-bell';
+export function AppHeader({
+  authenticated = false,
+}: {
+  authenticated?: boolean;
+}) {
   const path = usePathname();
   const organizer =
     path === '/organizations' ||
@@ -39,6 +44,7 @@ export function AppHeader() {
               </Link>
             </>
           )}
+          {authenticated && <NotificationBell />}
           <Link
             className="header-account"
             aria-label="Account"

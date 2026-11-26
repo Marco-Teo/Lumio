@@ -270,7 +270,7 @@ test('participant starts an edition registration with independent profile data a
       .getByLabel('Aggiungi fotografia 1 a Paesaggio E2E')
       .setInputFiles('tests/fixtures/contest-cover.png');
     await expect(
-      single.getByText('Fotografie conformi', { exact: true }),
+      single.getByText('Tecnica: superata', { exact: true }),
     ).toBeVisible({ timeout: 20000 });
     await expect(single.getByRole('img')).toBeVisible();
     await expect
@@ -314,7 +314,7 @@ test('participant starts an edition registration with independent profile data a
       .getByLabel('Sostituisci fotografia 1')
       .setInputFiles('tests/fixtures/contest-cover.png');
     await expect(
-      single.getByText('Fotografie conformi', { exact: true }),
+      single.getByText('Tecnica: superata', { exact: true }),
     ).toBeVisible({ timeout: 20000 });
     await expect(
       single.getByText('Fotografia 1 · Revisione 3', { exact: true }),
@@ -345,7 +345,7 @@ test('participant starts an edition registration with independent profile data a
     );
     await expect(portfolio.getByRole('img')).toHaveCount(0);
     await expect(
-      portfolio.getByText('Da completare', { exact: true }),
+      portfolio.getByText('Tecnica: da verificare', { exact: true }),
     ).toBeVisible();
     await dropPhotos(page, portfolio.locator('.photo-dropzone'), fixture, [
       'portfolio-1.png',
@@ -385,7 +385,7 @@ test('participant starts an edition registration with independent profile data a
     await page.setViewportSize({ width: 1280, height: 720 });
     await naming.getByRole('button', { name: 'Carica le foto' }).click();
     await expect(
-      portfolio.getByText('Fotografie conformi', { exact: true }),
+      portfolio.getByText('Tecnica: superata', { exact: true }),
     ).toBeVisible({ timeout: 20000 });
     await expect(portfolio.getByRole('img')).toHaveCount(2);
     await expect(
@@ -468,7 +468,7 @@ test('participant starts an edition registration with independent profile data a
     );
     await page.unroute('**/api/registrations/*/entries/*/photos/*');
     await expect(
-      works.getByText('Fotografie conformi', { exact: true }),
+      works.getByText('Tecnica: superata', { exact: true }),
     ).toHaveCount(4, { timeout: 20000 });
     await expect(
       works.getByRole('article', { name: 'Paesaggi — Foto 1', exact: true }),
@@ -497,7 +497,7 @@ test('participant starts an edition registration with independent profile data a
     ).toBeChecked();
     await naming.getByRole('button', { name: 'Carica le foto' }).click();
     await expect(
-      collection.getByText('Fotografie conformi', { exact: true }),
+      collection.getByText('Tecnica: superata', { exact: true }),
     ).toBeVisible({ timeout: 20000 });
     await expect(
       collection.getByRole('heading', { name: 'Foto 1', exact: true }),

@@ -7,7 +7,7 @@ import { listCompetitions } from '../../apps/web/src/server/competitions';
 test('shared home and administrative navigation respect roles and mobile focus', async ({
   browser,
   page,
-}) => {
+}, testInfo) => {
   test.setTimeout(90000);
   if (!process.env.MIGRATION_DATABASE_URL)
     throw new Error('Isolated DB required');
@@ -132,8 +132,49 @@ test('shared home and administrative navigation respect roles and mobile focus',
       }
       await view.goto('/account');
       await expect(navigation).toHaveCount(1);
-      for (const width of [320, 390]) {
+      for (const width of [320, 390, 768, 1280]) {
         await view.setViewportSize({ width, height: 900 });
+        await view.goto('/account');
+        const accountBounds = await view.evaluate(() => {
+          const header = document.querySelector('.app-header')!,
+            toolbar = document.querySelector('.admin-mobile-toolbar')!,
+            main = document.querySelector('main')!,
+            footer = document.querySelector('.footer-inner')!;
+          const left = (element: Element) =>
+            element.getBoundingClientRect().left +
+            parseFloat(getComputedStyle(element).paddingLeft);
+          return {
+            headerBottom: header.getBoundingClientRect().bottom,
+            toolbarTop: toolbar.getBoundingClientRect().top,
+            mainLeft: left(main),
+            headerLeft: left(document.querySelector('.header-inner')!),
+            footerLeft: left(footer),
+            footerTop: footer.getBoundingClientRect().top,
+            mainBottom: main.getBoundingClientRect().bottom,
+          };
+        });
+        expect(accountBounds.footerTop).toBeGreaterThanOrEqual(
+          accountBounds.mainBottom,
+        );
+        if (width < 1024) {
+          expect(accountBounds.toolbarTop).toBe(accountBounds.headerBottom);
+          expect(
+            Math.abs(accountBounds.mainLeft - accountBounds.footerLeft),
+          ).toBeLessThan(1);
+          expect(
+            Math.abs(accountBounds.headerLeft - accountBounds.footerLeft),
+          ).toBeLessThan(1);
+        }
+        expect(
+          await view.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+        ).toBe(true);
+        await view.screenshot({
+          path: testInfo.outputPath(`account-${role}-${width}.png`),
+          fullPage: true,
+        });
+        if (width >= 1024) continue;
         const trigger = view.getByRole('button', {
           name: 'Menu di gestione',
           exact: false,

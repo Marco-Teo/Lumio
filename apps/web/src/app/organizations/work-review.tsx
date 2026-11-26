@@ -4,11 +4,14 @@ import Link from 'next/link';
 import { z } from 'zod';
 import {
   admissionLabels,
+  admissionDecisionSchema,
   workReviewsSchema,
   reviewCandidatesSchema,
   type WorkReviews,
 } from '../../lib/admissions';
 import { JurySettings, type Overview } from './jury-settings';
+import { LumioDialog } from '../components/lumio-dialog';
+import { ReviewPreview } from './review-preview';
 
 type Candidate = {
   entryId: string;
@@ -120,10 +123,16 @@ export function WorkReview({
     data: WorkReviews;
   } | null>(null);
   const [drafts, setDrafts] = useState<Record<string, ReviewDraft>>({});
+  const [reasonErrors, setReasonErrors] = useState<Record<string, string>>({});
+  const [rejection, setRejection] = useState<{
+    work: WorkReviews['items'][number];
+    draft: ReviewDraft;
+  } | null>(null);
   function editDraft(
     work: WorkReviews['items'][number],
     patch: Partial<Pick<ReviewDraft, 'state' | 'reason'>>,
   ) {
+    setReasonErrors((old) => ({ ...old, [work.id]: '' }));
     setDrafts((old) => ({
       ...old,
       [work.id]: { ...(old[work.id] ?? initialDraft(work)), ...patch },
@@ -219,6 +228,25 @@ export function WorkReview({
       pending.current = false;
       setBusy(false);
     }
+  }
+  async function saveDecision(
+    work: WorkReviews['items'][number],
+    draft: ReviewDraft,
+  ) {
+    const { reason, ...decision } = draft;
+    await request(base, {
+      entryId: work.id,
+      ...decision,
+      ...(draft.state === 'rejected' ? { reason } : {}),
+    });
+    setDrafts((old) => {
+      const next = { ...old };
+      delete next[work.id];
+      return next;
+    });
+    setMessage('Decisione salvata. La notifica è disponibile al partecipante.');
+    setCandidates(null);
+    setSelected([]);
   }
   return (
     <>
@@ -420,66 +448,62 @@ export function WorkReview({
                 : ''}
             </p>
             {work.reason && <p>Motivazione: {work.reason}</p>}
-            <details>
-              <summary>Fotografie ({work.photos.length})</summary>
-              {work.photos.map((photo) => (
-                <div key={photo.position}>
-                  <p>
-                    Fotografia {photo.position}
-                    {photo.title ? ` — ${photo.title}` : ''}:{' '}
-                    {photo.status === 'ready'
-                      ? 'verifica tecnica superata'
-                      : photo.status === 'pending'
-                        ? 'in elaborazione'
-                        : photo.status === 'rejected'
-                          ? 'rifiutata tecnicamente'
-                          : photo.status === 'failed'
-                            ? 'elaborazione non riuscita'
-                            : 'mancante'}
-                    .{' '}
-                    {photo.errorCode &&
-                      (technicalErrors[photo.errorCode] ??
-                        'Verifica tecnica non superata.')}
-                  </p>
-                  {photo.status === 'ready' && photo.revisionId && (
-                    <>
-                      <img
-                        src={`${base}/images/${photo.revisionId}`}
-                        loading="lazy"
-                        alt={`Anteprima privata della fotografia ${photo.position}`}
-                        style={{ maxWidth: '100%', height: 'auto' }}
+            <section aria-label="Fotografie dell'opera">
+              <h3>Fotografie ({work.photos.length})</h3>
+              <div className="review-photos">
+                {work.photos.map((photo) => (
+                  <div key={photo.position}>
+                    <p>
+                      Fotografia {photo.position}
+                      {photo.title ? ` — ${photo.title}` : ''}:{' '}
+                      {photo.status === 'ready'
+                        ? 'verifica tecnica superata'
+                        : photo.status === 'pending'
+                          ? 'in elaborazione'
+                          : photo.status === 'rejected'
+                            ? 'rifiutata tecnicamente'
+                            : photo.status === 'failed'
+                              ? 'elaborazione non riuscita'
+                              : 'mancante'}
+                      .{' '}
+                      {photo.errorCode &&
+                        (technicalErrors[photo.errorCode] ??
+                          'Verifica tecnica non superata.')}
+                    </p>
+                    {photo.status === 'ready' && photo.revisionId && (
+                      <ReviewPreview
+                        url={`${base}/images/${photo.revisionId}`}
+                        position={photo.position}
                       />
-                      <a
-                        href={`${base}/images/${photo.revisionId}`}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        Apri anteprima privata della fotografia {photo.position}
-                      </a>
-                    </>
-                  )}
-                </div>
-              ))}
-            </details>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
             <form
               onSubmit={(event) => {
                 event.preventDefault();
-                void perform(async () => {
-                  await request(base, {
-                    entryId: work.id,
-                    ...draft,
-                  });
-                  setDrafts((old) => {
-                    const next = { ...old };
-                    delete next[work.id];
-                    return next;
-                  });
-                  setMessage(
-                    'Decisione salvata. La notifica è disponibile al partecipante.',
-                  );
-                  setCandidates(null);
-                  setSelected([]);
+                if (pending.current) return;
+                const valid = admissionDecisionSchema.safeParse({
+                  entryId: work.id,
+                  ...draft,
                 });
+                if (!valid.success) {
+                  setReasonErrors((old) => ({
+                    ...old,
+                    [work.id]:
+                      'Indica una motivazione del rifiuto, fino a 2000 caratteri.',
+                  }));
+                  document.getElementById(`${work.id}-reason`)?.focus();
+                  return;
+                }
+                if (draft.state === 'rejected') {
+                  setError('');
+                  setRejection({
+                    work,
+                    draft: { ...draft, reason: draft.reason.trim() },
+                  });
+                } else void perform(() => saveDecision(work, draft));
               }}
             >
               {stale && (
@@ -492,13 +516,14 @@ export function WorkReview({
               {stale && (
                 <button
                   type="button"
-                  onClick={() =>
+                  onClick={() => {
+                    setReasonErrors((old) => ({ ...old, [work.id]: '' }));
                     setDrafts((old) => {
                       const next = { ...old };
                       delete next[work.id];
                       return next;
-                    })
-                  }
+                    });
+                  }}
                 >
                   Scarta la modifica locale e riesamina
                 </button>
@@ -529,17 +554,36 @@ export function WorkReview({
                     <option value="rejected">Rifiuta</option>
                   </select>
                 </label>
-                <label>
-                  Motivazione per il partecipante (obbligatoria per il rifiuto)
-                  <textarea
-                    name="reason"
-                    maxLength={2000}
-                    value={draft.reason}
-                    onChange={(e) =>
-                      editDraft(work, { reason: e.target.value })
-                    }
-                  />
-                </label>
+                {draft.state === 'rejected' && (
+                  <label>
+                    Motivazione per il partecipante (obbligatoria per il
+                    rifiuto)
+                    <textarea
+                      id={`${work.id}-reason`}
+                      aria-invalid={!!reasonErrors[work.id]}
+                      aria-describedby={
+                        reasonErrors[work.id]
+                          ? `${work.id}-reason-error`
+                          : undefined
+                      }
+                      name="reason"
+                      maxLength={2000}
+                      value={draft.reason}
+                      onChange={(e) =>
+                        editDraft(work, { reason: e.target.value })
+                      }
+                    />
+                  </label>
+                )}
+                {draft.state === 'rejected' && reasonErrors[work.id] && (
+                  <p
+                    id={`${work.id}-reason-error`}
+                    className="field-error"
+                    role="alert"
+                  >
+                    {reasonErrors[work.id]}
+                  </p>
+                )}
                 <button type="submit">Salva decisione</button>
               </fieldset>
             </form>
@@ -652,6 +696,37 @@ export function WorkReview({
         )}
       </section>
       <div id="jury-preparation">
+        {rejection && (
+          <LumioDialog
+            title="Conferma rifiuto"
+            closeLabel="Annulla"
+            busy={busy}
+            onClose={() => setRejection(null)}
+          >
+            <p>
+              Rifiutare l’opera «{rejection.work.title}»? Il partecipante
+              riceverà una notifica con questa motivazione.
+            </p>
+            <p className="rejection-reason">{rejection.draft.reason}</p>
+            {error && (
+              <p role="alert" className="field-error">
+                {error}
+              </p>
+            )}
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                void perform(async () => {
+                  await saveDecision(rejection.work, rejection.draft);
+                  setRejection(null);
+                })
+              }
+            >
+              {busy ? 'Salvataggio in corso…' : 'Conferma rifiuto'}
+            </button>
+          </LumioDialog>
+        )}
         <JurySettings
           refreshToken={refresh}
           organizationId={organizationId}

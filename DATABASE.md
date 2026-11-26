@@ -218,3 +218,12 @@ L'outbox aggiunge `admissionBatchId` e `availableAt`; mantiene i vincoli univoci
 esistenti per tipo/iscrizione e tipo/revisione. Il nuovo tipo usa un'identità
 batch separata. I controlli di stato, RLS, capability e lock sono definiti in SQL.
 Non è previsto alcun backfill di ammissioni per manifest storici.
+
+## B2.4.1 — Notifiche correnti
+
+La migrazione 23 aggiunge soltanto `admission_current_notifications` e
+`admission_notice_thumbnail`, STABLE con search_path fisso ed EXECUTE riservato
+all'app. Le notifiche persistenti restano una per decisione; la proiezione
+seleziona la massima versione per opera prima di ordinamento e paginazione.
+Conteggi e stato corrente condividono lo snapshot SQL. Nessuna nuova tabella,
+colonna, modifica alla migrazione 22 o riscrittura dei dati esistenti.

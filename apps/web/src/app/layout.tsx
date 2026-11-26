@@ -35,8 +35,16 @@ export default async function RootLayout({
         <a className="skip-link" href="#main-content">
           Vai al contenuto
         </a>
-        <AdminShell organizations={organizations} platformAdmin={platformAdmin}>
-          <AppHeader />
+        <AdminShell
+          organizations={organizations}
+          platformAdmin={platformAdmin}
+          header={
+            <AppHeader
+              key={session?.user.id ?? 'anonymous'}
+              authenticated={!!session}
+            />
+          }
+        >
           <div id="main-content" tabIndex={-1}>
             {children}
           </div>

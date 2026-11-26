@@ -73,7 +73,7 @@ test('organizer reviews works, participant sees private outcomes and organizer f
       await page
         .getByLabel('Fine votazioni', { exact: true })
         .fill('2030-01-01T12:00');
-      await work.getByText('Fotografie (1)', { exact: true }).click();
+      await expect(work.getByRole('img').first()).toBeVisible();
       const preview = work.getByRole('img', {
         name: 'Anteprima privata della fotografia 1',
       });
@@ -91,6 +91,10 @@ test('organizer reviews works, participant sees private outcomes and organizer f
         .fill('Non pertinente al tema');
       await work.getByRole('button', { name: 'Salva decisione' }).focus();
       await page.keyboard.press('Enter');
+      await page
+        .getByRole('dialog', { name: 'Conferma rifiuto' })
+        .getByRole('button', { name: 'Conferma rifiuto', exact: true })
+        .click();
       await expect(
         page.getByRole('status').filter({ hasText: 'Decisione salvata' }),
       ).toBeVisible();
@@ -204,7 +208,8 @@ test('organizer reviews works, participant sees private outcomes and organizer f
       .click();
     await expect(page.getByText(/Rilascio confermato/)).toBeVisible();
     await participantPage.reload();
-    await expect(participantPage.getByText(/Esito superato/)).toBeVisible();
+    await expect(participantPage.getByText(/Esito superato/)).toHaveCount(0);
+    await expect(participantPage.locator('.admission-notice')).toHaveCount(2);
     await page.goto('/editions');
     await expect(
       page

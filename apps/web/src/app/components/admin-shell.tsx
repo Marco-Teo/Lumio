@@ -7,10 +7,12 @@ import { usePathname } from 'next/navigation';
 export function AdminShell({
   organizations,
   platformAdmin,
+  header,
   children,
 }: {
   organizations: Array<{ id: string; name: string }>;
   platformAdmin: boolean;
+  header: ReactNode;
   children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -34,7 +36,13 @@ export function AdminShell({
       media.removeEventListener('change', closeOnDesktop);
     };
   }, [open]);
-  if (!platformAdmin && !organizations.length) return children;
+  if (!platformAdmin && !organizations.length)
+    return (
+      <>
+        {header}
+        {children}
+      </>
+    );
   const navigation = (close?: () => void) => (
     <OrganizationSidebar
       organizations={organizations}
@@ -46,6 +54,7 @@ export function AdminShell({
     <div className="admin-shell">
       <div className="admin-desktop-navigation">{navigation()}</div>
       <div className="admin-shell-content">
+        {header}
         <div className="admin-mobile-toolbar">
           <button
             ref={trigger}
