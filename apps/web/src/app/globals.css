@@ -2201,3 +2201,24 @@ button.notification-bell {
   outline: 2px solid var(--gold);
   outline-offset: 3px;
 }
+/* Approved raster mark: keep its original proportions in each context. */
+.brand-logo {
+  display: block;
+  width: 128px;
+  height: auto;
+  flex-shrink: 0;
+}
+.brand-logo--footer {
+  width: 144px;
+  max-width: 100%;
+}
+@media (max-width: 760px) {
+  .brand-logo--header {
+    width: 104px;
+  }
+}
+@media (max-width: 380px) {
+  .brand-logo--header {
+    width: 80px;
+  }
+}

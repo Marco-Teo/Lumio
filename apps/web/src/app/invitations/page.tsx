@@ -57,7 +57,6 @@ export default function InvitationPage() {
   }
   return (
     <main>
-      <Link href="/">Lumio</Link>
       <h1>Invito amministratore</h1>
       {!accepted && (
         <>

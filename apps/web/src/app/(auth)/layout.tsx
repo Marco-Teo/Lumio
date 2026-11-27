@@ -8,7 +8,6 @@ export default function AuthenticationLayout({
 }) {
   return (
     <main className="auth-card">
-      <Link href="/">Lumio</Link>
       {children}
       <nav aria-label="Account">
         <Link href="/login">Accedi</Link> ·{' '}

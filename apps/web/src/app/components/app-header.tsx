@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Icon } from './ui-icon';
 import { NotificationBell } from './notification-bell';
+import { BrandLogo } from './brand-logo';
 export function AppHeader({
   authenticated = false,
 }: {
@@ -18,8 +19,7 @@ export function AppHeader({
     <header className="app-header">
       <div className="header-inner">
         <Link className="wordmark" href="/" aria-label="Lumio, home">
-          Lumio
-          <span className="wordmark-dot" />
+          <BrandLogo />
         </Link>
         <nav aria-label="Navigazione principale">
           {!organizer && (

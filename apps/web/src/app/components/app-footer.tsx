@@ -1,3 +1,5 @@
+import { BrandLogo } from './brand-logo';
+
 const socialIcons = [
   {
     name: 'Instagram',
@@ -20,7 +22,7 @@ export function AppFooter() {
         <div className="footer-grid">
           <div className="footer-brand">
             <p className="footer-logo">
-              Lumio<span>.</span>
+              <BrandLogo size="footer" />
             </p>
             <p>La tua fotografia, nuove possibilità.</p>
             <p>
