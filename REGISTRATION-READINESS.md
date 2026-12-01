@@ -1,78 +1,136 @@
-# Riepilogo di prontezza dell'iscrizione — incremento 1
+# Prontezza e invio definitivo delle iscrizioni gratuite
 
-## Implementato
+## Stato implementato
 
-`GET /api/registrations/:registrationId/readiness` è una lettura privata per il
-proprietario con sessione valida ed email verificata. Non richiede MFA al
-partecipante e non concede privilegi amministrativi. Le risposte sono `no-store`.
-Una sessione mancante/invalida/scaduta riceve 401, un account non verificato 403;
-un'iscrizione inesistente o altrui non è distinguibile tramite il servizio (404).
+L'incremento 1 introduce il riepilogo di sola lettura. L'incremento 2 aggiunge
+il comando server di invio definitivo, la ricevuta persistente e il blocco dei
+contenuti inviati. Non sono ancora presenti il pulsante di invio nell'interfaccia
+o una email di ricevuta definitiva. L'email `registration.started` esistente
+conferma l'apertura della bozza, non il suo invio definitivo.
 
-Non c'è UI, comando POST, tabella di invio, nuovo stato persistente o blocco delle
-modifiche. `submission.available` è sempre `false`: il riepilogo non invia nulla.
-`readyAtObservation` descrive solo i requisiti osservati per il futuro percorso
-gratuito; non promette l'accettazione di una richiesta successiva.
+Le verifiche locali non costituiscono una dichiarazione di prontezza per la
+produzione. Non sono introdotti pagamenti, votazioni o pubblicazioni di risultati.
 
-## Contratto
+## Endpoint e autorizzazione
+
+- `GET /api/registrations/:registrationId/readiness`: riepilogo del proprietario.
+- `POST /api/registrations/:registrationId/submission`: invio con corpo strict
+  `{ schemaVersion: 1, contentToken }`.
+- `GET /api/registrations/:registrationId/submission`: ricevuta oppure `null`
+  quando l'iscrizione non è stata inviata.
+
+Tutti richiedono sessione valida ed email verificata. Non richiedono MFA al
+partecipante e non concedono privilegi amministrativi. Le risposte sono
+`no-store`; il POST applica il controllo Origin esistente. Una sessione mancante
+o invalida riceve 401, un account non verificato 403; iscrizioni inesistenti o
+altrui non sono distinguibili tramite il servizio (404). Il client non può
+imporre proprietario, tenant, timestamp o contenuto della ricevuta.
+
+## Contratto del riepilogo
 
 - `schemaVersion: 1`, `observedAt` e `contentToken` identificano la lettura.
-- `profileComplete` riusa `snapshotProfile` e `profileStatus`: nome, cognome, paese
-  dell'iscrizione, non del profilo globale eventualmente cambiato.
+- `profileComplete` riusa `snapshotProfile` e `profileStatus`: nome, cognome e
+  paese dello snapshot dell'iscrizione, indipendenti dal profilo globale.
 - `technicalComplete` richiede profilo completo, almeno un'opera attiva e criterio
-  tecnico superato per tutte le opere attive. Non impone una presenza in ogni sezione.
-- `availability` distingue organizzazione attiva, edizione pubblicata, stessa
-  versione, finestra `unconfigured/upcoming/open/closed` e gratuità.
-- `works` contiene ID proprietario, sezione, titolo, esito tecnico, posizioni/stati
-  delle fotografie correnti e ammissione amministrativa separata. Il rifiuto
-  amministrativo non rende tecnicamente invalida un'opera pronta.
-- `problems` contiene codici e messaggi italiani, con eventuali `entryId` e
-  `position`. Distingue dati mancanti, opera incompleta, `pending`, `failed`,
-  `rejected`, revisione o elaborazione mancanti e indisponibilità dell'edizione.
+  tecnico superato per tutte le opere attive. Non impone opere in ogni sezione.
+- `availability` distingue organizzazione attiva, edizione pubblicata, versione
+  corrispondente, finestra `unconfigured/upcoming/open/closed` e gratuità.
+- `readyAtObservation` descrive completezza e disponibilità osservate; da solo
+  non verifica l'adesione alla policy né l'assenza di una ricevuta precedente.
+- `submission.policySupported` indica la policy esplicita supportata e gratuita.
+- `submission.alreadySubmitted` indica la presenza della ricevuta persistente,
+  disponibile separatamente in `submission.receipt`.
+- `submission.canSubmitNow` combina policy supportata, assenza di ricevuta e
+  assenza dei problemi osservati, inclusa la finestra aperta. Non prenota l'invio:
+  il POST ricontrolla tutto transazionalmente.
+- `submission.available` è mantenuto per compatibilità con il contratto
+  dell'incremento 2: significa policy supportata senza ricevuta. Non significa
+  «inviabile adesso». Per nuove interfacce usare i campi espliciti sopra.
+- `works` espone ID proprietario, sezione, titolo, esito tecnico, posizioni/stati
+  delle fotografie correnti e ammissione amministrativa separata.
+- `problems` spiega dati mancanti, opere incomplete, fotografie `pending`,
+  `failed`, `rejected`, revisione/elaborazione mancante e indisponibilità.
 
-Nessun nome/email del partecipante, originale, chiave storage, URL file o codice
-anonimo è aggiunto al contratto. La lettura non decodifica fotografie e non verifica
-nuovamente file o hash sul disco: usa gli esiti persistenti delle verifiche esistenti.
+I nuovi campi sono additivi: i significati dei campi precedenti non cambiano.
+Il riepilogo non espone nome/email del partecipante, originali, storage key,
+URL privati o codice anonimo. Non decodifica fotografie né riverifica file e hash
+sul disco: riusa gli esiti persistenti delle verifiche tecniche.
 
-## Coerenza e riuso
+## Policy, transazione e immutabilità
 
-Il servizio usa una transazione `RepeatableRead`, l'accesso proprietario esistente
-e `admission_owner_states`. La capability nuova `registration_readiness(text)`
-chiama `jury_technical_candidate` senza cambiarla: numero di foto previsto dalla
-sezione nello snapshot e tutte le revisioni correnti `ready`. Non usa l'ultima
-revisione pronta se la corrente è fallita. Opere/foto inattive non contribuiscono
-alla completezza; lo storico resta intatto.
+La configurazione deve contenere esplicitamente
+`submissionPolicy: { id: 'free-submission-v1' }` e `paymentMode: 'free'`.
+La policy può essere impostata nelle bozze tramite i percorsi server esistenti;
+non esiste ancora un selettore UI. Non viene aggiunta automaticamente alle
+edizioni già pubblicate o agli snapshot storici. Le configurazioni a pagamento
+non possono attivarla. Lettura storica e validazione delle nuove configurazioni
+rimangono separate.
 
-Le spiegazioni TypeScript non decidono nuovamente quantità o validità delle foto:
-interpretano il risultato tecnico autorevole e gli stati osservati. Le regole
-fotografiche, comprese quelle FIAF, restano quelle già applicate da upload/worker.
+Il POST acquisisce lock nell'ordine organizzazione, edizione, iscrizione.
+Rilegge i dati, verifica sessione e proprietà, policy, stato dell'organizzazione,
+edizione/versione, contentToken e completezza. Il punto finale di ammissione usa
+`clock_timestamp()` e la finestra `[opensAt, closesAt)`, non l'ora di inizio della
+transazione. La sessione viene ricontrollata anche dopo l'attesa dei lock.
+
+`registration_submission` conserva una sola riga per iscrizione, timestamp,
+versione del contratto, token e snapshot dei contenuti con riferimenti alle
+revisioni. Ricevuta ed evento `registration.submitted` sono atomici. Doppio clic
+e retry restituiscono la stessa ricevuta senza duplicare eventi. Dopo un invio
+già acquisito, il proprietario con sessione valida può recuperarne la ricevuta o
+ripetere il comando anche dopo scadenza, archiviazione o sospensione.
+
+Servizi e trigger impediscono modifiche successive ai dati dell'iscrizione,
+opere, titoli, fotografie e nuove revisioni. Il profilo personale globale resta
+modificabile. Le elaborazioni tecniche precedenti possono terminare: non viene
+bloccata `photo_processing`. Gli originali rimangono immutabili.
+
+L'invio del partecipante non equivale all'ammissione amministrativa. Una decisione
+di rifiuto non rende tecnicamente incompleta un'opera pronta. Le decisioni
+amministrative restano consultabili e seguono le proprie regole; congelamento e
+rilascio alla giuria rimangono operazioni separate. Nessun manifest precedente è
+modificato o reinterpretato dall'invio definitivo.
+
+## Content token e criterio tecnico
+
+Il GET usa `RepeatableRead`, l'accesso proprietario e `admission_owner_states`.
+La capability `registration_readiness(text)` riusa `jury_technical_candidate`:
+numero di fotografie della sezione e tutte le revisioni correnti `ready`.
+Non sostituisce una revisione corrente fallita con una precedente pronta.
+Opere e fotografie inattive non contribuiscono alla completezza.
 
 Il token è SHA-256 del JSON canonico PostgreSQL versionato: iscrizione/versione,
 profilo e configurazione congelati, timestamp documenti, contenuti delle opere e
-contatori `admission_content`, posizioni e revisioni correnti, stati tecnici.
+contatori `admission_content`, posizioni, revisioni correnti e stati tecnici.
 L'ordine è deterministico. Include opere inattive per rilevare rimozioni e ritorni
-ai contenuti precedenti; non dipende dal solo `Registration.version`.
-Non include l'orario di lettura né le decisioni amministrative. Non è una credenziale,
-non autentica il client e non prenota la finestra: disponibilità, sessione e dati
-andranno ricontrollati sotto lock dal futuro comando di invio.
+a contenuti precedenti; non dipende dal solo `Registration.version`.
+Non include l'orario di lettura né le decisioni amministrative. Non è una
+credenziale o un'autorizzazione e non sostituisce la nuova verifica sotto lock.
 
-## Migrazione e privilegi
+## Migrazioni, privilegi e aggiornamento
 
-`202612010024_registration_readiness` crea soltanto una funzione SQL `STABLE`,
-`SECURITY DEFINER`, con `search_path=pg_catalog,public`. Il proprietario è il ruolo
-di migrazione `lumio_migrator`, verificato nei test. Il filtro verifica utente
-verificato, persona proprietaria e contesto tenant prima di produrre il risultato.
+Sono necessarie entrambe:
 
-Il solo nuovo privilegio runtime è `EXECUTE registration_readiness(text)` per
-`lumio_app`. EXECUTE è revocato a PUBLIC e worker. Non sono aggiunti grant sulle
-tabelle o su `jury_technical_candidate`/`admission_content`; RLS, ammissioni,
-congelamento e pubblicazioni non sono modificati. Non c'è SQL dinamico.
+1. `202612010024_registration_readiness`: capability proprietaria di lettura.
+2. `202612010025_registration_submission`: tabella, capability di invio/ricevuta e
+   trigger di protezione dei contenuti.
 
-Come nelle altre capability proprietarie, il contesto GUC viene impostato dal
-backend fidato dopo la verifica della sessione HTTP. Non è una protezione contro
-un backend compromesso o un operatore in possesso delle credenziali runtime.
+Le capability sono `SECURITY DEFINER`, possedute da `lumio_migrator`, con
+`search_path=pg_catalog,public`. PUBLIC e worker non possono richiamare le nuove
+capability di invio/ricevuta; al web è concesso soltanto EXECUTE. La nuova tabella
+ha RLS forzata e nessun accesso diretto per web o worker. Non sono concessi nuovi
+privilegi web su `jury_technical_candidate` o `admission_content`.
+Il contesto GUC viene impostato dal backend fidato dopo la verifica HTTP:
+non protegge da un backend compromesso o dal possesso delle credenziali runtime.
 
-Applicare la migrazione prima del nuovo web sul target espressamente autorizzato.
-Senza funzione la nuova lettura fallisce senza fallback permissivo. Il worker non
-cambia; rollback del web lascia una funzione di lettura inutilizzata. Questo
-intervento autorizza l'applicazione solo a `lumio_test` e database temporanei di
-verifica, non a `lumio` o produzione. Nessuna riscrittura di dati o snapshot.
+Su un target espressamente autorizzato: verificare backup e ripristino, applicare
+le migrazioni mancanti con la procedura Prisma del progetto, verificare checksum
+e privilegi, quindi aggiornare il web. Non usare reset o `db push`. Il worker non
+richiede modifiche per questo incremento. Senza migrazione 25 anche alcune letture
+del nuovo web falliscono: non esiste fallback permissivo.
+
+Il rollback del solo web non annulla gli invii e non rimuove i trigger: i contenuti
+già inviati restano bloccati anche con un web precedente, che potrebbe mostrare
+comandi di modifica destinati a fallire. Non cancellare ricevute e non disabilitare
+trigger per aggirarlo. Serve una procedura di rollback compatibile con i dati già
+inviati. Le migrazioni sono state autorizzate esclusivamente sui database isolati
+di test; questa documentazione non autorizza applicazioni a `lumio` o produzione.

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { getRegulatoryProfile } from './regulatory-profiles';
+import { freeSubmissionPolicyId } from './registration-submission';
 import { fiafPublicationIssues } from './fiaf-publication';
 import {
   regulatoryPhotoPolicySchema,
@@ -80,6 +81,11 @@ export const editionSchema = z
       .optional(),
     regulatorySections: regulatorySectionsSchema.optional(),
     regulatoryPhotoPolicy: regulatoryPhotoPolicySchema.optional(),
+    // Opt-in in a draft; absent in historical published snapshots.
+    submissionPolicy: z
+      .object({ id: z.string().min(1).max(100) })
+      .strict()
+      .optional(),
     description: z.string().trim().max(5000),
     opensAt: optionalDate,
     closesAt: optionalDate,
@@ -186,6 +192,17 @@ export const editionSchema = z
 
 // Preserve historical reads; current constraints apply only to draft writes/publication.
 export const editionWriteSchema = editionSchema.superRefine((edition, ctx) => {
+  if (
+    edition.submissionPolicy &&
+    (edition.submissionPolicy.id !== freeSubmissionPolicyId ||
+      edition.paymentMode !== 'free')
+  )
+    ctx.addIssue({
+      code: 'custom',
+      path: ['submissionPolicy'],
+      message:
+        'La policy di invio deve essere disponibile ed è riservata alle edizioni gratuite.',
+    });
   if (edition.regulatoryPhotoPolicy && !supportedPhotoPolicy(edition))
     ctx.addIssue({
       code: 'custom',

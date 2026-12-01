@@ -6,6 +6,7 @@ import { mediaKey, readMedia, writeImmutable } from '@lumio/media/storage';
 import { originalFormat } from '@lumio/media/processing';
 import { database } from '../database';
 import { ownRegistration, type ParticipantActor } from '../participants';
+import { assertRegistrationMutable } from '../participants/submission-state';
 import { AccessError } from '../authorization';
 import { CompetitionError } from '../competitions';
 import { editionSchema } from '../../lib/competitions';
@@ -54,6 +55,7 @@ async function scope<T>(
             'Le iscrizioni sono chiuse: le opere non sono più modificabili.',
           );
         await tx.$queryRaw`SELECT id FROM registration WHERE id=${registrationId} FOR UPDATE`;
+        await assertRegistrationMutable(tx, registrationId);
       }
       return action(tx, registration);
     },

@@ -5,6 +5,10 @@ import { database } from '../database';
 import { AccessError } from '../authorization';
 import { CompetitionError } from '../competitions';
 import { requireAdministrativeMfa } from '../authorization/administration';
+import {
+  assertRegistrationMutable,
+  submissionReceiptRow,
+} from './submission-state';
 import { withOrganization } from '../tenancy';
 import { editionSchema } from '../../lib/competitions';
 import {
@@ -163,7 +167,7 @@ export async function registrationDetail(actor: ParticipantActor, id: string) {
     });
     return {
       ...registration,
-      editable: row.open,
+      editable: row.open && !(await submissionReceiptRow(tx, id)),
       receiptStatus: receipt?.status ?? null,
     };
   });
@@ -280,6 +284,8 @@ export async function saveRegistrationProfile(
         'La modifica dell’iscrizione non è più disponibile.',
       );
     const snapshot = { ...data.profile, email: actor.email };
+    await tx.$queryRaw`SELECT id FROM registration WHERE id=${id} FOR UPDATE`;
+    await assertRegistrationMutable(tx, id);
     const status = profileStatus(data.profile);
     const updated = await tx.registration.updateMany({
       where: { id, version: data.version },

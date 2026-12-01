@@ -295,6 +295,7 @@ model EditionRevision {
 }
 
 model Registration {
+  submission RegistrationSubmission?
   id String @id @default(uuid())
   organizationId String
   editionId String
@@ -321,6 +322,19 @@ model Registration {
   @@unique([editionId, personId])
   @@index([organizationId, editionId, createdAt])
   @@map("registration")
+}
+
+model RegistrationSubmission {
+  registrationId String @id
+  organizationId String
+  submittedAt DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  schemaVersion Int
+  contentToken String
+  snapshot Json
+  registration Registration @relation(fields: [organizationId, registrationId], references: [organizationId, id], onDelete: Restrict)
+  @@unique([organizationId, registrationId])
+  @@index([organizationId, submittedAt])
+  @@map("registration_submission")
 }
 
 model Entry {

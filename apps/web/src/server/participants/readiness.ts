@@ -5,6 +5,8 @@ import { ownRegistration, type ParticipantActor } from './index';
 import { profileStatus, snapshotProfile } from '../../lib/participants';
 import { editionSchema } from '../../lib/competitions';
 import { admissionOwnerStateSchema } from '../../lib/admissions';
+import { supportsSubmission } from '../../lib/registration-submission';
+import { submissionReceiptRow } from './submission-state';
 import {
   readinessObservationSchema,
   readinessProblems,
@@ -44,6 +46,7 @@ export async function registrationReadiness(
         profileComplete,
         configuration.paymentMode === 'free',
       );
+      const receipt = await submissionReceiptRow(tx, registrationId);
       return {
         schemaVersion: 1 as const,
         observedAt: data.observedAt,
@@ -62,9 +65,21 @@ export async function registrationReadiness(
           free: configuration.paymentMode === 'free',
         },
         submission: {
-          available: false as const,
-          message:
-            'L’invio definitivo non è ancora disponibile. Il futuro invio dovrà ricontrollare tutti i requisiti.',
+          policySupported: supportsSubmission(configuration),
+          alreadySubmitted: receipt !== null,
+          canSubmitNow:
+            supportsSubmission(configuration) &&
+            receipt === null &&
+            problems.length === 0,
+          // Compatibility alias: supported policy without an existing receipt,
+          // not a promise that the current content/window permits submission.
+          available: supportsSubmission(configuration) && !receipt,
+          receipt,
+          message: receipt
+            ? 'Iscrizione inviata: contenuti non modificabili.'
+            : supportsSubmission(configuration)
+              ? 'Il comando server ricontrolla i requisiti prima di confermare l’invio.'
+              : 'L’edizione non supporta l’invio definitivo. Il riepilogo non costituisce un invio.',
         },
         works: data.works.map((work) => ({
           ...work,
