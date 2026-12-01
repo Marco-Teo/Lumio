@@ -1,19 +1,25 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import { authClient } from './auth-client';
 import { safeReturnTo } from '../../lib/return-to';
 
 export function AuthForm({
   mode,
+  resetToken,
 }: {
   mode: 'login' | 'register' | 'forgot' | 'reset' | 'two-factor';
+  resetToken?: string;
 }) {
   const [message, setMessage] = useState('');
   const [pending, setPending] = useState(false);
   const [useBackupCode, setUseBackupCode] = useState(false);
+  const [resetComplete, setResetComplete] = useState(false);
+  const resetUnavailable = mode === 'reset' && !resetToken;
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pending || resetUnavailable || resetComplete) return;
     setPending(true);
     setMessage('');
     const fields = new FormData(event.currentTarget);
@@ -51,21 +57,24 @@ export function AuthForm({
               : destination,
           );
       } else if (mode === 'forgot') {
-        await authClient.requestPasswordReset({
+        const result = await authClient.requestPasswordReset({
           email,
           redirectTo: '/reset-password',
         });
-        setMessage('Se l’account esiste, riceverai le istruzioni via email.');
-      } else if (mode === 'reset') {
-        const token =
-          new URLSearchParams(window.location.search).get('token') ?? '';
-        const result = await authClient.resetPassword({
-          newPassword: password,
-          token,
-        });
         setMessage(
           result.error
-            ? 'Collegamento non valido o scaduto.'
+            ? 'Richiesta non riuscita. Riprova tra poco.'
+            : 'Se l’account esiste, riceverai le istruzioni via email.',
+        );
+      } else if (mode === 'reset') {
+        const result = await authClient.resetPassword({
+          newPassword: password,
+          token: resetToken ?? '',
+        });
+        if (!result.error) setResetComplete(true);
+        setMessage(
+          result.error
+            ? 'Impossibile aggiornare la password. Il collegamento potrebbe essere scaduto o già utilizzato. Richiedine uno nuovo o riprova tra poco.'
             : 'Password aggiornata. Puoi accedere.',
         );
       } else {
@@ -101,6 +110,7 @@ export function AuthForm({
           Password
           <input
             name="password"
+            disabled={resetUnavailable || resetComplete}
             type="password"
             required
             minLength={mode === 'login' ? 1 : 12}
@@ -110,6 +120,16 @@ export function AuthForm({
             }
           />
         </label>
+      )}
+      {mode === 'login' && (
+        <p>
+          <Link href="/forgot-password">Password dimenticata?</Link>
+        </p>
+      )}
+      {mode === 'reset' && (
+        <p>
+          <Link href="/forgot-password">Richiedi un nuovo collegamento</Link>
+        </p>
       )}
       {mode === 'two-factor' && (
         <>
@@ -131,7 +151,9 @@ export function AuthForm({
           </label>
         </>
       )}
-      <button disabled={pending}>{pending ? 'Attendi…' : 'Continua'}</button>
+      <button disabled={pending || resetUnavailable || resetComplete}>
+        {pending ? 'Attendi…' : 'Continua'}
+      </button>
       {mode === 'login' && (
         <button
           type="button"
@@ -166,7 +188,11 @@ export function AuthForm({
           {useBackupCode ? 'Usa autenticatore' : 'Usa codice di recupero'}
         </button>
       )}
-      <p role="status">{message}</p>
+      <p role="status">
+        {resetUnavailable
+          ? 'Collegamento mancante, non valido o scaduto. Richiedi un nuovo collegamento per recuperare la password.'
+          : message}
+      </p>
     </form>
   );
 }

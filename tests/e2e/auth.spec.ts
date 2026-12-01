@@ -71,11 +71,54 @@ test('registration, verification, reset, revocation and MFA', async ({
     await page.getByRole('button', { name: 'Continua' }).click();
     await expect(page.getByRole('status')).toContainText('Se l’account esiste');
     const resetLink = await emailLink(request, email, 'reset-password');
+    const expiredToken = randomBytes(24).toString('hex');
+    const expiredId = `expired-${randomBytes(8).toString('hex')}`;
+    await owner.verification.create({
+      data: {
+        id: expiredId,
+        identifier: `reset-password:${expiredToken}`,
+        value: sessionData.user.id,
+        expiresAt: new Date(Date.now() - 60_000),
+      },
+    });
+    try {
+      await page.goto(
+        `/api/auth/reset-password/${expiredToken}?callbackURL=/reset-password`,
+      );
+      await expect(page.getByRole('status')).toContainText(
+        'non valido o scaduto',
+      );
+      await expect(
+        page.getByRole('button', { name: 'Continua', exact: true }),
+      ).toBeDisabled();
+      const expired = await request.post('/api/auth/reset-password', {
+        headers: { Origin: origin },
+        data: {
+          token: expiredToken,
+          newPassword: randomBytes(20).toString('hex'),
+        },
+      });
+      expect(expired.status()).toBe(400);
+      expect(await expired.json()).toMatchObject({ code: 'INVALID_TOKEN' });
+    } finally {
+      await owner.verification.deleteMany({ where: { id: expiredId } });
+    }
     await page.goto(resetLink);
+    const validToken = new URL(page.url()).searchParams.get('token');
+    expect(validToken).toBeTruthy();
     const newPassword = randomBytes(20).toString('hex');
     await page.getByLabel('Password', { exact: true }).fill(newPassword);
     await page.getByRole('button', { name: 'Continua' }).click();
     await expect(page.getByRole('status')).toContainText('Password aggiornata');
+    expect(
+      await owner.session.count({ where: { userId: sessionData.user.id } }),
+    ).toBe(0);
+    const reusedReset = await request.post('/api/auth/reset-password', {
+      headers: { Origin: origin },
+      data: { token: validToken, newPassword: randomBytes(20).toString('hex') },
+    });
+    expect(reusedReset.status()).toBe(400);
+    expect(await reusedReset.json()).toMatchObject({ code: 'INVALID_TOKEN' });
     await page.goto('/account');
     await expect(page).toHaveURL(/\/login$/);
 
@@ -161,6 +204,105 @@ test('registration, verification, reset, revocation and MFA', async ({
     await owner.organization.deleteMany({ where: { id: organizationId } });
     await owner.$disconnect();
   }
+});
+
+test('password recovery is reachable by keyboard, responsive and handles failed requests without false confirmation', async ({
+  page,
+  request,
+}) => {
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/login');
+    const password = page.getByLabel('Password', { exact: true });
+    await password.focus();
+    await page.keyboard.press('Tab');
+    const recovery = page.getByRole('link', {
+      name: 'Password dimenticata?',
+      exact: true,
+    });
+    await expect(recovery).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL('/forgot-password');
+    await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  }
+  await page.route('**/api/auth/request-password-reset', (route) =>
+    route.fulfill({
+      status: 429,
+      json: { code: 'TOO_MANY_REQUESTS', message: 'Too many requests' },
+    }),
+  );
+  await page
+    .getByLabel('Email', { exact: true })
+    .fill('unknown@example.invalid');
+  await page.getByRole('button', { name: 'Continua', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText(
+    'Richiesta non riuscita',
+  );
+  await expect(page.getByRole('status')).not.toContainText('riceverai');
+  await page.unroute('**/api/auth/request-password-reset');
+  await page.route('**/api/auth/request-password-reset', (route) =>
+    route.abort(),
+  );
+  await page.getByRole('button', { name: 'Continua', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText(
+    'Servizio non disponibile',
+  );
+  await page.unroute('**/api/auth/request-password-reset');
+  await page.getByRole('button', { name: 'Continua', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText(
+    'Se l’account esiste, riceverai le istruzioni via email.',
+  );
+  const inbox = await request.get(`${process.env.MAILPIT_URL}/api/v1/search`, {
+    params: { query: 'to:unknown@example.invalid' },
+  });
+  expect(inbox.ok()).toBe(true);
+  expect(
+    ((await inbox.json()) as { messages: unknown[] }).messages,
+  ).toHaveLength(0);
+
+  for (const path of [
+    '/reset-password',
+    '/reset-password?error=INVALID_TOKEN',
+  ]) {
+    await page.goto(path);
+    await expect(page.getByRole('status')).toContainText(
+      'Richiedi un nuovo collegamento',
+    );
+    await expect(page.getByLabel('Password', { exact: true })).toBeDisabled();
+    await expect(
+      page.getByRole('link', {
+        name: 'Richiedi un nuovo collegamento',
+        exact: true,
+      }),
+    ).toHaveAttribute('href', '/forgot-password');
+  }
+  await page.goto(`/reset-password?token=${randomBytes(24).toString('hex')}`);
+  await page
+    .getByLabel('Password', { exact: true })
+    .fill(randomBytes(20).toString('hex'));
+  const invalidTokenResponse = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === '/api/auth/reset-password' &&
+      response.request().method() === 'POST',
+  );
+  await page.getByRole('button', { name: 'Continua', exact: true }).click();
+  const invalidToken = await invalidTokenResponse;
+  expect(invalidToken.status()).toBe(400);
+  expect(await invalidToken.json()).toMatchObject({ code: 'INVALID_TOKEN' });
+  await expect(page.getByRole('status')).toContainText(
+    'collegamento potrebbe essere scaduto o già utilizzato',
+  );
+  const missingToken = await request.post('/api/auth/reset-password', {
+    headers: { Origin: origin },
+    data: { newPassword: randomBytes(20).toString('hex') },
+  });
+  expect(missingToken.status()).toBe(400);
+  expect(await missingToken.json()).toMatchObject({ code: 'INVALID_TOKEN' });
 });
 
 test('anonymous, invalid session and cross-origin requests cannot access protected resources', async ({
