@@ -62,11 +62,15 @@ export function EntriesEditor({
   editable,
   configuration,
   initial,
+  onChanged,
+  onBusyChange,
 }: {
   registrationId: string;
   editable: boolean;
   configuration: EditionConfiguration;
   initial: Entries;
+  onChanged?: () => void;
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const [entries, setEntries] = useState(initial),
     [title, setTitle] = useState(''),
@@ -87,8 +91,12 @@ export function EntriesEditor({
   const reload = useCallback(async () => {
     const sequence = ++readSequence.current;
     const data = await api(base);
-    if (sequence === readSequence.current) setEntries(data.entries);
-  }, [base]);
+    if (sequence === readSequence.current) {
+      setEntries(data.entries);
+      onChanged?.();
+    }
+  }, [base, onChanged]);
+  useEffect(() => onBusyChange?.(busy), [busy, onBusyChange]);
   const refresh = useCallback(() => {
     void reload().catch(() =>
       setError(
@@ -97,6 +105,9 @@ export function EntriesEditor({
     );
   }, [reload]);
   useVisibleRefresh(refresh);
+  useEffect(() => {
+    if (!editable) refresh();
+  }, [editable, refresh]);
   useEffect(() => {
     const focusWork = () => {
       if (!window.location.hash.startsWith('#entry-')) return;

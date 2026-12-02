@@ -7,8 +7,8 @@ import { registrationDetail } from '../../../server/participants';
 import { AccessError } from '../../../server/authorization';
 import { editionSchema } from '../../../lib/competitions';
 import { snapshotProfile } from '../../../lib/participants';
-import { RegistrationEditor } from './editor';
-import { EntriesEditor } from './entries-editor';
+import { SubmissionPanel } from './submission-panel';
+import { registrationReadiness } from '../../../server/participants/readiness';
 import { listEntries } from '../../../server/entries';
 export default async function RegistrationPage({
   params,
@@ -34,6 +34,7 @@ export default async function RegistrationPage({
   const config = editionSchema.parse(registration.configurationSnapshot),
     snapshot = snapshotProfile(registration.profileSnapshot);
   const entries = await listEntries(session.user, registration.id);
+  const readiness = await registrationReadiness(session.user, registration.id);
   return (
     <main className="platform">
       <nav className="actions">
@@ -46,7 +47,7 @@ export default async function RegistrationPage({
         className="publication-feedback"
         aria-label="Riepilogo iscrizione"
       >
-        <h2>La tua bozza di iscrizione è stata ricevuta</h2>
+        <h2>Riepilogo iscrizione</h2>
         <p>
           Concorso: <strong>{registration.contestName}</strong> · Edizione:{' '}
           <strong>{config.name}</strong>
@@ -54,7 +55,7 @@ export default async function RegistrationPage({
         <p>
           Organizzazione destinataria:{' '}
           <strong>{registration.organizationName}</strong>. L’organizzatore può
-          vedere la tua bozza.
+          vedere i contenuti salvati della tua iscrizione.
         </p>
         <p>
           Per informazioni:{' '}
@@ -64,44 +65,38 @@ export default async function RegistrationPage({
           .
         </p>
         <p>
-          Completa i dati e le opere entro la scadenza. Gli esiti dell’esame
-          amministrativo delle singole opere saranno disponibili qui e nel tuo
-          account.
-        </p>
-        <p>
-          Questa è una bozza, non un’iscrizione definitiva. Eventuale pagamento
-          e conferma finale non sono ancora disponibili.
+          Gli esiti dell’esame amministrativo delle singole opere saranno
+          disponibili qui e nel tuo account.
         </p>
         {registration.receiptStatus && (
           <p>
             {registration.receiptStatus === 'completed'
-              ? `Email di riepilogo inviata a ${snapshot.email}.`
+              ? `Email di apertura della bozza inviata a ${snapshot.email}.`
               : registration.receiptStatus === 'failed'
-                ? 'Invio dell’email non riuscito; la bozza è comunque salvata.'
-                : `Email di riepilogo in preparazione per ${snapshot.email}.`}
+                ? 'Email di apertura della bozza non inviata; i contenuti sono salvati.'
+                : `Email di apertura della bozza in preparazione per ${snapshot.email}.`}
           </p>
         )}
       </section>
       <p>Email dell’iscrizione: {snapshot.email}</p>
-      <RegistrationEditor
-        initial={{
+      <SubmissionPanel
+        key={registration.id}
+        registration={{
           id: registration.id,
           version: registration.version,
           status: registration.status,
           editable: registration.editable,
           profile: snapshot.profile,
         }}
-      />
-      <EntriesEditor
-        registrationId={registration.id}
-        editable={registration.editable}
         configuration={config}
-        initial={entries}
-      />
-      <AdmissionNotices
-        key={registration.id}
-        registrationId={registration.id}
-      />
+        entries={entries}
+        initial={readiness}
+      >
+        <AdmissionNotices
+          key={registration.id}
+          registrationId={registration.id}
+        />
+      </SubmissionPanel>
       <section>
         <h2>Documenti dell’iscrizione</h2>
         <p>

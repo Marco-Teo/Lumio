@@ -150,9 +150,15 @@ test('participant starts an edition registration with independent profile data a
     await page.getByRole('button', { name: 'Inizia iscrizione' }).click();
     await expect(page).toHaveURL(/\/registrations\/[a-f0-9-]+$/);
     const registrationPath = new URL(page.url()).pathname;
+    const registrationForm = page.locator('form').filter({
+      has: page.getByRole('button', {
+        name: 'Salva dati iscrizione',
+        exact: true,
+      }),
+    });
     await expect(
       page.getByRole('heading', {
-        name: 'La tua bozza di iscrizione è stata ricevuta',
+        name: 'Riepilogo iscrizione',
       }),
     ).toBeVisible();
     await expect(
@@ -207,7 +213,7 @@ test('participant starts an edition registration with independent profile data a
       .getByLabel('Nome', { exact: true })
       .fill('Solo questa iscrizione');
     await page.getByRole('button', { name: 'Salva dati iscrizione' }).click();
-    await expect(page.getByRole('status')).toContainText(
+    await expect(registrationForm.getByRole('status')).toContainText(
       'Dati dell’iscrizione salvati',
     );
     await page.reload();
@@ -232,7 +238,7 @@ test('participant starts an edition registration with independent profile data a
       'Nuovo profilo',
     );
     await page.getByRole('button', { name: 'Salva dati iscrizione' }).click();
-    await expect(page.getByRole('status')).toContainText(
+    await expect(registrationForm.getByRole('status')).toContainText(
       'Dati dell’iscrizione salvati',
     );
     await page.getByText('Regolamento', { exact: true }).click();

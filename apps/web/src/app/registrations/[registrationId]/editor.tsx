@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { ProfileFields } from '../../account/profile/profile-fields';
 import {
   profileSchema,
@@ -8,6 +8,9 @@ import {
 } from '../../../lib/participants';
 export function RegistrationEditor({
   initial,
+  submitted = false,
+  onSaved,
+  onBusyChange,
 }: {
   initial: {
     id: string;
@@ -16,24 +19,31 @@ export function RegistrationEditor({
     editable: boolean;
     profile: ParticipantProfile;
   };
+  submitted?: boolean;
+  onSaved?: () => void;
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const [profile, setProfile] = useState(initial.profile),
     [version, setVersion] = useState(initial.version),
     [status, setStatus] = useState(initial.status);
   const [busy, setBusy] = useState(false),
     [message, setMessage] = useState('');
+  useEffect(() => onBusyChange?.(busy), [busy, onBusyChange]);
   return (
     <>
-      <p>Stato: {registrationStatusLabels[status]}</p>
       <p>
-        Questa è una bozza: puoi completare i dati e aggiungere le opere. La
-        conferma definitiva arriverà nei passaggi successivi. I dati qui salvati
-        riguardano soltanto questa iscrizione.
+        Stato:{' '}
+        {submitted ? 'Iscrizione inviata' : registrationStatusLabels[status]}
+      </p>
+      <p>
+        I dati qui salvati riguardano soltanto questa iscrizione. Il profilo
+        personale globale rimane modificabile separatamente.
       </p>
       {!initial.editable && (
         <p>
-          Le modifiche non sono disponibili: le iscrizioni sono chiuse o
-          l’edizione non è più attiva.
+          {submitted
+            ? 'I contenuti inviati sono in sola lettura.'
+            : 'Le modifiche non sono disponibili: le iscrizioni sono chiuse o l’edizione non è più attiva.'}
         </p>
       )}
       <form
@@ -55,6 +65,7 @@ export function RegistrationEditor({
               throw new Error(result.message ?? 'Salvataggio non riuscito');
             setVersion(result.version);
             setStatus(result.status);
+            onSaved?.();
             setMessage(
               'Dati dell’iscrizione salvati. Il profilo personale non è stato modificato.',
             );
