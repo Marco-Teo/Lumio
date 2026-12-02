@@ -4,8 +4,8 @@
 
 L'incremento 1 introduce il riepilogo di sola lettura. L'incremento 2 aggiunge
 il comando server di invio definitivo, la ricevuta persistente e il blocco dei
-contenuti inviati. Non sono ancora presenti il pulsante di invio nell'interfaccia
-o una email di ricevuta definitiva. L'email `registration.started` esistente
+contenuti inviati. Il 3A aggiunge l'interfaccia di conferma; il 3B aggiunge
+l'email asincrona di conferma definitiva. L'email `registration.started` esistente
 conferma l'apertura della bozza, non il suo invio definitivo.
 
 Le verifiche locali non costituiscono una dichiarazione di prontezza per la
@@ -124,13 +124,45 @@ non protegge da un backend compromesso o dal possesso delle credenziali runtime.
 
 Su un target espressamente autorizzato: verificare backup e ripristino, applicare
 le migrazioni mancanti con la procedura Prisma del progetto, verificare checksum
-e privilegi, quindi aggiornare il web. Non usare reset o `db push`. Il worker non
-richiede modifiche per questo incremento. Senza migrazione 25 anche alcune letture
+e privilegi. Per il 3B rispettare l'ordine migrazione 26, aggiornamento completo
+dei worker, aggiornamento del web. Non usare reset o `db push`. Senza migrazione 25 anche alcune letture
 del nuovo web falliscono: non esiste fallback permissivo.
 
 Il rollback del solo web non annulla gli invii e non rimuove i trigger: i contenuti
 già inviati restano bloccati anche con un web precedente, che potrebbe mostrare
 comandi di modifica destinati a fallire. Non cancellare ricevute e non disabilitare
 trigger per aggirarlo. Serve una procedura di rollback compatibile con i dati già
-inviati. Le migrazioni sono state autorizzate esclusivamente sui database isolati
-di test; questa documentazione non autorizza applicazioni a `lumio` o produzione.
+inviati. Le verifiche automatiche usano esclusivamente database isolati di test;
+questa documentazione non autorizza applicazioni a `lumio` o produzione.
+
+## Email definitiva (3B)
+
+La migrazione `202612020026_submission_confirmation` estende i CHECK outbox e
+aggiunge una policy INSERT proprietaria, senza nuove tabelle, colonne o grant.
+Riusa la capability di ricevuta per verificare l'invio persistito, il contesto
+tenant e la visibilità dell'iscrizione. Non modifica la migrazione 25.
+
+La successiva `202612020027_submission_outbox_rls` aggiunge una policy
+RESTRICTIVE per INSERT: il controllo vale anche quando `outbox_platform` concede
+l'inserimento al Super Admin. Per gli altri tipi di evento il predicato è vero,
+quindi restano valide le autorizzazioni precedenti. I NULL nel controllo della
+conferma sono rifiutati. Le migrazioni 1–26 rimangono invariate e non sono
+concessi nuovi privilegi. La capability SECURITY DEFINER già presente verifica
+ricevuta, proprietà, email verificata e tenant senza accesso diretto del web alla
+tabella delle ricevute. La 27 è necessaria prima di aggiornare worker e web.
+
+Il servizio accoda `registration.submission-confirmed` nella transazione di
+ricevuta e audit. Il payload minimo è cifrato e validato: destinatario, concorso,
+edizione, riferimento e data sono fissati all'invio. Un errore di accodamento
+annulla la transazione; un errore SMTP successivo non annulla l'iscrizione.
+Una ricevuta preesistente non genera email retroattive. L'unicità
+`(type, registrationId)` gestisce i concorrenti senza riscrivere il payload
+né riattivare eventi completati o falliti.
+
+Il worker mantiene cinque tentativi con backoff esponenziale e stato persistente.
+Gli eventi definitivamente falliti richiedono un recupero operativo esplicito,
+non un nuovo POST del partecipante. SMTP non garantisce consegna esattamente
+una volta: un crash dopo l'accettazione SMTP ma prima del commit può duplicarla.
+Il link richiede il normale login e non contiene token di autenticazione.
+Nessuna fotografia viene allegata; l'ammissione amministrativa resta separata.
+Mailpit locale non dimostra consegnabilità reale o prontezza produttiva.

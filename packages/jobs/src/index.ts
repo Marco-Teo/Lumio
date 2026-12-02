@@ -21,6 +21,17 @@ export const registrationReceiptSchema = z
     contactEmail: z.email(),
   })
   .strict();
+export const submissionEmailSchema = z
+  .object({
+    schemaVersion: z.literal(1),
+    registrationId: z.uuid(),
+    organizationId: z.uuid(),
+    to: z.email(),
+    contestName: z.string().min(1),
+    editionName: z.string().min(1),
+    submittedAt: z.iso.datetime({ offset: true }),
+  })
+  .strict();
 export function tokenHash(token: string) {
   return createHash('sha256').update(token).digest('hex');
 }

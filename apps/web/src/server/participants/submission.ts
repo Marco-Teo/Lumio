@@ -1,5 +1,6 @@
 import { Prisma } from '@lumio/database';
 import { z } from 'zod';
+import { sealToken, submissionEmailSchema } from '@lumio/jobs';
 import { database } from '../database';
 import { AccessError } from '../authorization';
 import { CompetitionError } from '../competitions';
@@ -33,11 +34,44 @@ export async function submitRegistration(
     return await database().$transaction(
       async (tx) => {
         await tx.$executeRaw`SELECT set_config('app.user_id',${actor.id},true)`;
-        await ownRegistration(tx, registrationId);
+        const registration = await ownRegistration(tx, registrationId);
+        // Historical receipts are retrievals, not new submissions to notify.
+        const previous = await submissionReceiptRow(tx, registrationId);
         const [{ receipt }] = await tx.$queryRaw<
           { receipt: unknown }[]
         >`SELECT public.registration_submit(${registrationId},${data.contentToken},${actor.sessionId}) AS receipt`;
-        return submissionReceiptSchema.parse(receipt);
+        const parsed = submissionReceiptSchema.parse(receipt);
+        if (!previous) {
+          const key = process.env.JOB_PAYLOAD_KEY;
+          if (!key) throw new Error('Receipt encryption configuration missing');
+          const message = submissionEmailSchema.parse({
+            schemaVersion: 1,
+            registrationId,
+            organizationId: registration.organizationId,
+            to: actor.email,
+            contestName: registration.contestName,
+            editionName: z
+              .object({ name: z.string() })
+              .parse(registration.configurationSnapshot).name,
+            submittedAt: parsed.submittedAt,
+          });
+          // Concurrent callers may both have observed no receipt. The unique
+          // outbox key preserves the first payload and every delivery state.
+          await tx.outboxEvent.createMany({
+            data: [
+              {
+                organizationId: registration.organizationId,
+                registrationId,
+                type: 'registration.submission-confirmed',
+                payload: {
+                  encryptedReceipt: sealToken(JSON.stringify(message), key),
+                },
+              },
+            ],
+            skipDuplicates: true,
+          });
+        }
+        return parsed;
       },
       { isolationLevel: 'ReadCommitted', timeout: 25000 },
     );

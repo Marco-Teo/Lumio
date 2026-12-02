@@ -194,6 +194,7 @@ async function confirm(page: Page) {
 test('submission UI is intentional, idempotent, responsive and read-only after server confirmation', async ({
   page,
   context,
+  request,
 }) => {
   const f = await fixture(context);
   try {
@@ -286,6 +287,40 @@ test('submission UI is intentional, idempotent, responsive and read-only after s
     await expect(
       page.getByText(`Riferimento: ${item.registration.id}`),
     ).toBeVisible();
+    await expect
+      .poll(
+        async () => {
+          const response = await request.get(
+            `${process.env.MAILPIT_URL}/api/v1/search`,
+            {
+              params: { query: `to:${f.actor.email}` },
+            },
+          );
+          expect(response.status()).toBe(200);
+          const inbox = (await response.json()) as {
+            messages: { ID: string; Subject: string }[];
+          };
+          for (const summary of inbox.messages) {
+            if (
+              summary.Subject !== 'Lumio — iscrizione definitivamente inviata'
+            )
+              continue;
+            const detail = await request.get(
+              `${process.env.MAILPIT_URL}/api/v1/message/${summary.ID}`,
+            );
+            const message = (await detail.json()) as { Text: string };
+            if (!message.Text.includes(item.registration.id)) continue;
+            expect(message.Text).toContain('Europe/Rome');
+            expect(message.Text).toContain('decisione separata');
+            expect(message.Text).toContain(`http://127.0.0.1:3100${item.path}`);
+            expect(message.Text).not.toContain('contentToken');
+            return true;
+          }
+          return false;
+        },
+        { timeout: 15000 },
+      )
+      .toBe(true);
     await expect(
       page.getByRole('button', { name: 'Salva dati iscrizione' }),
     ).toHaveCount(0);

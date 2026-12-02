@@ -1,5 +1,31 @@
 # Deployment
 
+## Upgrade 3B — email di invio definitivo
+
+Su un target autorizzato, dopo backup verificato:
+
+1. Applicare `202612020026_submission_confirmation` e poi
+   `202612020027_submission_outbox_rls` dopo le migrazioni 24 e 25.
+2. Aggiornare completamente tutti i worker.
+3. Solo dopo aggiornare il web, che inizierà a produrre il nuovo evento.
+
+Non lasciare vecchi worker a consumare `registration.submission-confirmed`:
+lo tratterebbero come evento non valido. Nessun backfill degli invii esistenti.
+La migrazione conserva indici univoci e FK, senza nuovi privilegi di tabella.
+Un rollback del web non rimuove eventi o invii; finché esistono eventi nuovi
+da elaborare mantenere worker capaci di gestirli. Non cancellare ricevute.
+
+Il fallimento email non revoca l'invio definitivo. Dopo cinque tentativi un
+evento rimane `failed`: il recupero operativo deve riutilizzare lo stesso evento
+in modo controllato, non duplicarlo. Dopo accettazione SMTP e crash prima del
+commit sono possibili email duplicate. Non è promessa consegna esattamente una volta.
+Verificare trasporto reale e monitoraggio prima del lancio; Mailpit è solo locale.
+
+La 27 aggiunge un guard RLS RESTRICTIVE solo per INSERT delle conferme definitive:
+anche la policy permissiva Super Admin deve rispettare proprietà, tenant e ricevuta
+persistita. Nessun nuovo grant o accesso diretto alla tabella delle ricevute.
+Non abilitare il produttore web con la sola 26; applicare anche la 27.
+
 ## Upgrade B2.3b — area giuria
 
 Dopo 19→20, applicare `202611250021_jury_discovery` sul database autorizzato

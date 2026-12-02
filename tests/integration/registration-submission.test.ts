@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Client } from 'pg';
+import { openToken, sealToken, submissionEmailSchema } from '@lumio/jobs';
+import { startRuntime } from '../../apps/worker/src/runtime';
 import { createDatabase } from '@lumio/database';
 import { readMedia } from '@lumio/media/storage';
 import { processPhotoEvent } from '../../apps/worker/src/photos';
@@ -305,6 +307,415 @@ test('free submission is atomic, session-bound, immutable and opt-in without cha
     };
 
     await t.test(
+      'restrictive confirmation policy denies a platform admin without a receipt',
+      async () => {
+        const item = await setup();
+        await owner.platformRole.create({
+          data: { userId: base.admin.id, role: 'super_admin' },
+        });
+        try {
+          await assert.rejects(
+            direct(async (c) => {
+              await c.query("SELECT set_config('app.user_id',$1,true)", [
+                base.admin.id,
+              ]);
+              const result = await c.query(
+                'SELECT public.is_platform_admin() AS permitted',
+              );
+              assert.equal(result.rows[0].permitted, true);
+              await c.query(
+                'INSERT INTO public.outbox_event(id,"organizationId","registrationId",type,payload) VALUES($1,$2,$3,$4,$5)',
+                [
+                  randomUUID(),
+                  org,
+                  item.registration.id,
+                  'registration.submission-confirmed',
+                  { encryptedReceipt: 'synthetic' },
+                ],
+              );
+            }),
+            (error: unknown) => (error as { code?: string }).code === '42501',
+          );
+        } finally {
+          await owner.platformRole.delete({
+            where: {
+              userId_role: { userId: base.admin.id, role: 'super_admin' },
+            },
+          });
+        }
+      },
+    );
+
+    await t.test(
+      'restrictive guard checks tenant and receipt ownership without blocking legitimate platform events',
+      async (t) => {
+        const item = await setup();
+        const body = await item.input();
+        const other = await juryAccessFixture({ processImages: false });
+        t.after(() => other.cleanup());
+        // A real receipt without an outbox event avoids an unrelated uniqueness
+        // rejection masking the authorization check exercised below.
+        await owner.$transaction(async (tx) => {
+          await tx.$executeRaw`SELECT set_config('app.user_id',${actor.id},true),set_config('app.organization_id',${org},true)`;
+          await tx.$queryRaw`SELECT public.registration_submit(${item.registration.id},${body.contentToken},${actor.sessionId})`;
+        });
+        const insert = (c: Client, tenant = org) =>
+          c.query(
+            'INSERT INTO public.outbox_event(id,"organizationId","registrationId",type,payload) VALUES($1,$2,$3,$4,$5)',
+            [
+              randomUUID(),
+              tenant,
+              item.registration.id,
+              'registration.submission-confirmed',
+              { encryptedReceipt: 'synthetic' },
+            ],
+          );
+        const denied = (error: unknown) =>
+          (error as { code?: string }).code === '42501';
+        // A normal organization administrator is not the participant owner.
+        await assert.rejects(
+          direct(async (c) => {
+            await c.query("SELECT set_config('app.user_id',$1,true)", [
+              base.admin.id,
+            ]);
+            await insert(c);
+          }),
+          denied,
+        );
+        await owner.platformRole.create({
+          data: { userId: base.admin.id, role: 'super_admin' },
+        });
+        try {
+          for (const mode of [
+            'not-owner',
+            'wrong-context',
+            'wrong-association',
+          ] as const) {
+            await assert.rejects(
+              direct(async (c) => {
+                await c.query("SELECT set_config('app.user_id',$1,true)", [
+                  base.admin.id,
+                ]);
+                assert.equal(
+                  (
+                    await c.query(
+                      'SELECT public.is_platform_admin() AS permitted',
+                    )
+                  ).rows[0].permitted,
+                  true,
+                );
+                if (mode === 'wrong-context')
+                  await c.query(
+                    "SELECT set_config('app.organization_id',$1,true)",
+                    [other.org],
+                  );
+                await insert(c, mode === 'wrong-association' ? other.org : org);
+              }),
+              denied,
+            );
+          }
+          await direct(async (c) => {
+            await c.query("SELECT set_config('app.user_id',$1,true)", [
+              base.admin.id,
+            ]);
+            // Both use preexisting permissive policies and are rolled back.
+            await c.query(
+              'INSERT INTO public.outbox_event(id,type,payload) VALUES($1,$2,$3)',
+              [randomUUID(), 'system.ping', {}],
+            );
+            await c.query(
+              'INSERT INTO public.outbox_event(id,"organizationId","registrationId",type,payload) VALUES($1,$2,$3,$4,$5) ON CONFLICT(type,"registrationId") DO NOTHING',
+              [
+                randomUUID(),
+                org,
+                item.registration.id,
+                'registration.started',
+                { encryptedReceipt: 'synthetic' },
+              ],
+            );
+          });
+          // Even a Super Admin owning the receipt remains allowed to enqueue.
+          await owner.user.update({
+            where: { id: actor.id },
+            data: { twoFactorEnabled: true },
+          });
+          await owner.platformRole.create({
+            data: { userId: actor.id, role: 'super_admin' },
+          });
+          try {
+            // Isolate tenant checks from ownership: this actor owns the receipt
+            // and also satisfies the preexisting platform policy.
+            await assert.rejects(
+              direct(async (c) => {
+                assert.equal(
+                  (
+                    await c.query(
+                      'SELECT public.is_platform_admin() AS permitted',
+                    )
+                  ).rows[0].permitted,
+                  true,
+                );
+                await c.query(
+                  "SELECT set_config('app.organization_id',$1,true)",
+                  [other.org],
+                );
+                await insert(c);
+              }),
+              denied,
+            );
+            await assert.rejects(
+              direct((c) => insert(c, other.org)),
+              denied,
+            );
+            await direct((c) => insert(c));
+          } finally {
+            await owner.platformRole.delete({
+              where: { userId_role: { userId: actor.id, role: 'super_admin' } },
+            });
+            await owner.user.update({
+              where: { id: actor.id },
+              data: { twoFactorEnabled: false },
+            });
+          }
+        } finally {
+          await owner.platformRole.delete({
+            where: {
+              userId_role: { userId: base.admin.id, role: 'super_admin' },
+            },
+          });
+        }
+        assert.equal(
+          await owner.outboxEvent.count({
+            where: { registrationId: item.registration.id },
+          }),
+          1,
+        ); // Original draft event only.
+        assert.ok(await submissionReceipt(actor, item.registration.id));
+        const [policy] = await owner.$queryRaw<
+          { permissive: string; cmd: string }[]
+        >`SELECT permissive::text,cmd::text FROM pg_policies WHERE schemaname='public' AND tablename='outbox_event' AND policyname='submission_receipt_guard'`;
+        assert.equal(policy.permissive, 'RESTRICTIVE');
+        assert.equal(policy.cmd, 'INSERT');
+      },
+    );
+
+    await t.test(
+      'confirmation outbox is atomic, encrypted, owner-only and does not backfill old receipts',
+      async () => {
+        const item = await setup();
+        const body = await item.input();
+        const key = process.env.JOB_PAYLOAD_KEY!;
+        delete process.env.JOB_PAYLOAD_KEY;
+        try {
+          await assert.rejects(
+            submitRegistration(actor, item.registration.id, body),
+            /Receipt encryption configuration missing/,
+          );
+        } finally {
+          process.env.JOB_PAYLOAD_KEY = key;
+        }
+        assert.equal(
+          await owner.registrationSubmission.count({
+            where: { registrationId: item.registration.id },
+          }),
+          0,
+        );
+        assert.equal(
+          await owner.registrationEvent.count({
+            where: {
+              registrationId: item.registration.id,
+              action: 'registration.submitted',
+            },
+          }),
+          0,
+        );
+        assert.equal(
+          await owner.outboxEvent.count({
+            where: {
+              registrationId: item.registration.id,
+              type: 'registration.submission-confirmed',
+            },
+          }),
+          0,
+        );
+        // RLS rejects enqueueing without a persisted submission.
+        await assert.rejects(
+          direct((c) =>
+            c.query(
+              'INSERT INTO outbox_event(id,"organizationId","registrationId",type,payload) VALUES($1,$2,$3,$4,$5)',
+              [
+                randomUUID(),
+                org,
+                item.registration.id,
+                'registration.submission-confirmed',
+                { encryptedReceipt: 'synthetic' },
+              ],
+            ),
+          ),
+          (error: unknown) => (error as { code?: string }).code === '42501',
+        );
+        const receipt = await send(item);
+        const event = await owner.outboxEvent.findUniqueOrThrow({
+          where: {
+            type_registrationId: {
+              type: 'registration.submission-confirmed',
+              registrationId: item.registration.id,
+            },
+          },
+        });
+        const payload = submissionEmailSchema.parse(
+          JSON.parse(
+            openToken(
+              (event.payload as { encryptedReceipt: string }).encryptedReceipt,
+              key,
+            ),
+          ),
+        );
+        assert.equal(payload.submittedAt, receipt.submittedAt);
+        assert.equal(payload.to, actor.email);
+        assert.equal(payload.organizationId, org);
+        assert.equal(
+          JSON.stringify(event.payload).includes(actor.email),
+          false,
+        );
+        await assert.rejects(
+          direct(
+            (c) =>
+              c.query(
+                'INSERT INTO outbox_event(id,"organizationId","registrationId",type,payload) VALUES($1,$2,$3,$4,$5)',
+                [
+                  randomUUID(),
+                  org,
+                  item.registration.id,
+                  'registration.submission-confirmed',
+                  { encryptedReceipt: 'synthetic' },
+                ],
+              ),
+            randomUUID(),
+          ),
+          (error: unknown) => (error as { code?: string }).code === '42501',
+        );
+        await send(item);
+        assert.deepEqual(
+          await owner.outboxEvent.findUnique({ where: { id: event.id } }),
+          event,
+        );
+        const historical = await setup();
+        const historicalBody = await historical.input();
+        await owner.$transaction(async (tx) => {
+          await tx.$executeRaw`SELECT set_config('app.user_id',${actor.id},true),set_config('app.organization_id',${org},true)`;
+          await tx.$queryRaw`SELECT public.registration_submit(${historical.registration.id},${historicalBody.contentToken},${actor.sessionId})`;
+        });
+        await send(historical);
+        assert.equal(
+          await owner.outboxEvent.count({
+            where: {
+              registrationId: historical.registration.id,
+              type: 'registration.submission-confirmed',
+            },
+          }),
+          0,
+        );
+      },
+    );
+
+    await t.test(
+      'confirmation worker retries safely, preserves failed receipts and rejects malformed payloads',
+      async () => {
+        const retry = await setup(),
+          failed = await setup(),
+          malformed = await setup();
+        for (const item of [retry, failed, malformed]) await send(item);
+        const eventFor = (id: string) =>
+          owner.outboxEvent.findUniqueOrThrow({
+            where: {
+              type_registrationId: {
+                type: 'registration.submission-confirmed',
+                registrationId: id,
+              },
+            },
+          });
+        const broken = await eventFor(malformed.registration.id);
+        await owner.outboxEvent.update({
+          where: { id: broken.id },
+          data: {
+            payload: {
+              encryptedReceipt: sealToken(
+                JSON.stringify({ invalid: true }),
+                process.env.JOB_PAYLOAD_KEY!,
+              ),
+            },
+          },
+        });
+        const deliveries = new Map<string, number>();
+        const service = startRuntime({
+          databaseUrl: process.env.WORKER_DATABASE_URL!,
+          redisUrl: process.env.REDIS_URL!,
+          encryptionKey: process.env.JOB_PAYLOAD_KEY!,
+          appUrl: 'http://127.0.0.1:3100',
+          queue: `submission-${randomUUID()}`,
+          pollMilliseconds: 40,
+          sendEmail: async (message) => {
+            if (!message.subject.includes('iscrizione definitivamente inviata'))
+              return;
+            const item = [retry, failed, malformed].find((i) =>
+              message.text.includes(i.registration.id),
+            );
+            if (!item) return;
+            const id = item.registration.id;
+            const n = (deliveries.get(id) ?? 0) + 1;
+            deliveries.set(id, n);
+            assert.equal(message.to, actor.email);
+            assert.ok(message.text.includes('Europe/Rome'));
+            if (
+              id === failed.registration.id ||
+              (id === retry.registration.id && n === 1)
+            )
+              throw new Error('Synthetic SMTP failure');
+          },
+        });
+        const wait = async (item: Case, status: string) => {
+          const deadline = Date.now() + 25000;
+          while ((await eventFor(item.registration.id)).status !== status) {
+            assert.ok(
+              Date.now() < deadline,
+              'Expected persistent delivery state',
+            );
+            await delay(50);
+          }
+        };
+        try {
+          await wait(retry, 'completed');
+          await wait(failed, 'failed');
+          await wait(malformed, 'failed');
+          assert.equal(deliveries.get(retry.registration.id), 2);
+          assert.equal(deliveries.get(failed.registration.id), 5);
+          assert.equal(deliveries.has(malformed.registration.id), false);
+          const event = await eventFor(retry.registration.id);
+          const duplicate = await service.queue.add(
+            'duplicate',
+            { outboxId: event.id },
+            { jobId: `duplicate-${event.id}`, removeOnComplete: false },
+          );
+          const deadline = Date.now() + 5000;
+          while ((await duplicate.getState()) !== 'completed') {
+            assert.ok(Date.now() < deadline);
+            await delay(20);
+          }
+          assert.equal(deliveries.get(retry.registration.id), 2);
+          for (const item of [retry, failed, malformed]) {
+            assert.ok(await submissionReceipt(actor, item.registration.id));
+            const before = await eventFor(item.registration.id);
+            await send(item);
+            assert.deepEqual(await eventFor(item.registration.id), before);
+          }
+        } finally {
+          await service.close();
+        }
+      },
+    );
+
+    await t.test(
       'capabilities have minimal grants; the new table has forced RLS and no direct runtime access',
       async () => {
         const [table] = await owner.$queryRaw<
@@ -533,7 +944,7 @@ test('free submission is atomic, session-bound, immutable and opt-in without cha
           await owner.outboxEvent.count({
             where: { registrationId: item.registration.id },
           }),
-          beforeOutbox,
+          beforeOutbox + 1,
         );
         assert.deepEqual(
           await submissionReceipt(actor, item.registration.id),

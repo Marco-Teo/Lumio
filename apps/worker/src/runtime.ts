@@ -14,6 +14,7 @@ import {
 import type { EmailMessage } from '@lumio/jobs/mail';
 import { processPhotoEvent } from './photos';
 import { startJuryRuntime } from './jury';
+import { submissionEmail } from './submission-email';
 
 export type WorkerOptions = {
   databaseUrl: string;
@@ -117,6 +118,28 @@ export function startRuntime(options: WorkerOptions) {
               });
               return;
             }
+            if (event.type === 'registration.submission-confirmed') {
+              let message: EmailMessage;
+              try {
+                message = submissionEmail(
+                  event,
+                  options.encryptionKey,
+                  options.appUrl,
+                );
+              } catch {
+                throw new UnrecoverableError('INVALID_PAYLOAD');
+              }
+              await options.sendEmail(message);
+              await tx.outboxEvent.update({
+                where: { id: event.id },
+                data: {
+                  status: 'completed',
+                  attempts: { increment: 1 },
+                  lastErrorCode: null,
+                },
+              });
+              return;
+            }
             if (event.type === 'registration.started') {
               if (!event.organizationId || !event.registrationId)
                 throw new UnrecoverableError('INVALID_EVENT');
@@ -137,7 +160,7 @@ export function startRuntime(options: WorkerOptions) {
               await options.sendEmail({
                 to: receipt.to,
                 subject: 'Lumio — bozza di iscrizione ricevuta',
-                text: `La tua bozza di iscrizione è stata salvata correttamente.\n\nConcorso: ${receipt.contestName}\nEdizione: ${receipt.editionName}\nOrganizzazione destinataria: ${receipt.organizationName}\nContatto organizzatore: ${receipt.contactEmail}\nRiferimento: ${receipt.registrationId}\n\nL’organizzatore può vedere la tua bozza. Gli esiti amministrativi delle singole opere saranno disponibili nella tua iscrizione e nel tuo account.\n\nConsulta la tua iscrizione e le scadenze:\n${link.toString()}\n\nQuesta email conferma il salvataggio della bozza, non l’iscrizione definitiva. Puoi completare i dati e caricare fotografie soltanto entro la scadenza delle iscrizioni. Eventuale pagamento e conferma finale non sono ancora disponibili. Non occorre effettuare pagamenti in questa fase.`,
+                text: `La tua bozza di iscrizione è stata salvata correttamente.\n\nConcorso: ${receipt.contestName}\nEdizione: ${receipt.editionName}\nOrganizzazione destinataria: ${receipt.organizationName}\nContatto organizzatore: ${receipt.contactEmail}\nRiferimento: ${receipt.registrationId}\n\nL’organizzatore può vedere la tua bozza. Gli esiti amministrativi delle singole opere saranno disponibili nella tua iscrizione e nel tuo account.\n\nConsulta la tua iscrizione e le scadenze:\n${link.toString()}\n\nQuesta email conferma il salvataggio della bozza, non l’iscrizione definitiva. Puoi completare i dati e caricare fotografie soltanto entro la scadenza delle iscrizioni. Se l’edizione prevede l’invio definitivo, dovrai confermarlo separatamente dalla pagina dell’iscrizione. Non occorre effettuare pagamenti in questa fase.`,
               });
               await tx.outboxEvent.update({
                 where: { id: event.id },
