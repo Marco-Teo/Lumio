@@ -124,7 +124,7 @@ non protegge da un backend compromesso o dal possesso delle credenziali runtime.
 
 Su un target espressamente autorizzato: verificare backup e ripristino, applicare
 le migrazioni mancanti con la procedura Prisma del progetto, verificare checksum
-e privilegi. Per il 3B rispettare l'ordine migrazione 26, aggiornamento completo
+e privilegi. Per il 3B rispettare l'ordine migrazioni fino alla 29, aggiornamento completo
 dei worker, aggiornamento del web. Non usare reset o `db push`. Senza migrazione 25 anche alcune letture
 del nuovo web falliscono: non esiste fallback permissivo.
 
@@ -136,6 +136,19 @@ inviati. Le verifiche automatiche usano esclusivamente database isolati di test;
 questa documentazione non autorizza applicazioni a `lumio` o produzione.
 
 ## Email definitiva (3B)
+
+La migrazione `202612020029_outbox_event_integrity`, dopo la 28 della giuria,
+protegge tutti gli eventi con un trigger BEFORE UPDATE. Sono immutabili id, type,
+organizationId, registrationId, invitationId, photoRevisionId, admissionBatchId,
+payload e createdAt. Il confronto OLD/NEW usa IS DISTINCT FROM, inclusi i NULL.
+Non richiede SECURITY DEFINER né nuovi privilegi. Gli UPDATE senza cambiamenti
+effettivi a questi campi sono consentiti. Nessun aggiornamento retroattivo dei dati.
+
+status, attempts, lastErrorCode, updatedAt e availableAt restano operativi secondo
+RLS e grant esistenti. La 29 non aggiunge una macchina a stati né cambia i retry.
+Prima di attivare il web 3B applicare le migrazioni fino alla 29, quindi aggiornare
+tutti i worker e infine il web. La protezione resta attiva dopo rollback del web.
+Gli eventi falliti si recuperano senza modificarne l'identità o il contenuto.
 
 La migrazione `202612020026_submission_confirmation` estende i CHECK outbox e
 aggiunge una policy INSERT proprietaria, senza nuove tabelle, colonne o grant.

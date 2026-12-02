@@ -5,7 +5,8 @@
 Su un target autorizzato, dopo backup verificato:
 
 1. Applicare `202612020026_submission_confirmation` e poi
-   `202612020027_submission_outbox_rls` dopo le migrazioni 24 e 25.
+   `202612020027_submission_outbox_rls`, quindi la 28 e
+   `202612020029_outbox_event_integrity`, rispettando l'ordine versionato.
 2. Aggiornare completamente tutti i worker.
 3. Solo dopo aggiornare il web, che inizierà a produrre il nuovo evento.
 
@@ -25,6 +26,14 @@ La 27 aggiunge un guard RLS RESTRICTIVE solo per INSERT delle conferme definitiv
 anche la policy permissiva Super Admin deve rispettare proprietà, tenant e ricevuta
 persistita. Nessun nuovo grant o accesso diretto alla tabella delle ricevute.
 Non abilitare il produttore web con la sola 26; applicare anche la 27.
+
+La 29 aggiunge un trigger BEFORE UPDATE senza SECURITY DEFINER: ID, tipo,
+associazioni, payload e data di creazione non possono essere riscritti, anche
+dal contesto Super Admin o dal worker. Non modifica righe esistenti, RLS o grant.
+Stato, tentativi, ultimo errore, updatedAt e availableAt restano aggiornabili
+secondo i permessi esistenti. Il recupero operativo riusa l'evento originale:
+non correggere payload o destinatario tramite UPDATE. Non disabilitare il trigger
+per aggirare gli errori. Un rollback applicativo mantiene attiva l'immutabilità.
 
 ## Upgrade B2.3b — area giuria
 

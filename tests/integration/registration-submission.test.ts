@@ -625,7 +625,7 @@ test('free submission is atomic, session-bound, immutable and opt-in without cha
         const retry = await setup(),
           failed = await setup(),
           malformed = await setup();
-        for (const item of [retry, failed, malformed]) await send(item);
+        for (const item of [retry, failed]) await send(item);
         const eventFor = (id: string) =>
           owner.outboxEvent.findUniqueOrThrow({
             where: {
@@ -635,10 +635,18 @@ test('free submission is atomic, session-bound, immutable and opt-in without cha
               },
             },
           });
-        const broken = await eventFor(malformed.registration.id);
-        await owner.outboxEvent.update({
-          where: { id: broken.id },
+        // Persist a valid submission, then insert an initially malformed event.
+        // Production event identity is immutable after insertion.
+        const malformedInput = await malformed.input();
+        await owner.$transaction(async (tx) => {
+          await tx.$executeRaw`SELECT set_config('app.user_id',${actor.id},true),set_config('app.organization_id',${org},true)`;
+          await tx.$queryRaw`SELECT public.registration_submit(${malformed.registration.id},${malformedInput.contentToken},${actor.sessionId})`;
+        });
+        await owner.outboxEvent.create({
           data: {
+            type: 'registration.submission-confirmed',
+            organizationId: org,
+            registrationId: malformed.registration.id,
             payload: {
               encryptedReceipt: sealToken(
                 JSON.stringify({ invalid: true }),

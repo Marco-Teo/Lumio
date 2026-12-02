@@ -295,15 +295,33 @@ test('admission is revision-bound, isolated, audited and atomically required for
               contactEmail: 'fk@example.invalid',
             },
           });
+          const batchTemplate =
+            await owner.admissionEmailBatch.findUniqueOrThrow({
+              where: { id: batches[0].id },
+            });
+          const fkBatch = await owner.admissionEmailBatch.create({
+            data: {
+              ...batchTemplate,
+              id: randomUUID(),
+              dueAt: new Date(batchTemplate.dueAt.getTime() + 123456789),
+            },
+          });
           try {
             await assert.rejects(
-              owner.outboxEvent.update({
-                where: { id: event.id },
-                data: { organizationId: foreign.id },
+              owner.outboxEvent.create({
+                data: {
+                  organizationId: foreign.id,
+                  type: 'admission.digest',
+                  admissionBatchId: fkBatch.id,
+                  payload: {},
+                },
               }),
               /outbox_admission_tenant_fk/,
             );
           } finally {
+            await owner.admissionEmailBatch.delete({
+              where: { id: fkBatch.id },
+            });
             await owner.organization.delete({ where: { id: foreign.id } });
           }
           const worker = createDatabase(process.env.WORKER_DATABASE_URL!);
