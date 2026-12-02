@@ -60,6 +60,7 @@ export const workReviewSchema = z.object({
   reason: z.string().nullable(),
   needsReview: z.boolean(),
   technicalReady: z.boolean(),
+  submissionState: z.enum(['legacy', 'pending', 'submitted', 'unsupported']),
   frozen: z.boolean(),
   photos: z.array(
     z.object({

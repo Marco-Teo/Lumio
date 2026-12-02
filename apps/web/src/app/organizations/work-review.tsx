@@ -447,6 +447,18 @@ export function WorkReview({
                 ? 'I contenuti sono cambiati: occorre un nuovo esame.'
                 : ''}
             </p>
+            <p>
+              Invio definitivo:{' '}
+              {work.submissionState === 'legacy'
+                ? 'non previsto dalla modalità storica'
+                : work.submissionState === 'submitted'
+                  ? 'iscrizione inviata'
+                  : work.submissionState === 'pending'
+                    ? 'iscrizione non ancora inviata; opera non selezionabile per nuovi manifest'
+                    : 'policy non supportata; opera non selezionabile per nuovi manifest'}
+              .{' '}
+              {work.frozen ? 'Il manifest già congelato resta invariato.' : ''}
+            </p>
             {work.reason && <p>Motivazione: {work.reason}</p>}
             <section aria-label="Fotografie dell'opera">
               <h3>Fotografie ({work.photos.length})</h3>
@@ -653,7 +665,8 @@ export function WorkReview({
         {candidates?.length === 0 && (
           <p>
             Nessuna opera selezionabile: servono opere complete, con verifiche
-            tecniche superate e ammissione valida sui contenuti correnti.
+            tecniche superate, ammissione valida sui contenuti correnti e,
+            quando previsto, iscrizione definitivamente inviata.
           </p>
         )}
         {candidates && (
