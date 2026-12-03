@@ -92,8 +92,9 @@ test('jury invitations require acceptance and calendar UX preserves changes on e
       slug: 'jury',
       description: '',
     });
+    const referenceTime = Date.now();
     const at = (days: number) =>
-      new Date(Date.now() + days * 86400000).toISOString();
+      new Date(referenceTime + days * 86400000).toISOString();
     const config = {
       ...emptyEdition('Jury edition E2E', 'jury', '2026'),
       description: 'Synthetic',
