@@ -1,5 +1,64 @@
 # Stato di avanzamento Lumio
 
+## 3 dicembre 2026 — Iscrizione definitiva gratuita, incrementi 1–5
+
+Implementazione verificata localmente e salvata in commit fino a
+`5d2fe4ff5c8f72681acad1c8e3b6b7a740d3073d`. Questa voce aggiorna lo stato corrente;
+le voci sottostanti conservano integralmente le descrizioni delle fasi precedenti.
+
+- Incremento 1: riepilogo proprietario di prontezza, con validità tecnica distinta
+  dall'ammissione amministrativa e content token per rilevare contenuti obsoleti.
+- Incremento 2: invio atomico e idempotente, ricevuta persistente, audit e blocco
+  delle modifiche a dati, opere e fotografie inviate; profilo globale ancora
+  modificabile. Nuove edizioni gratuite con policy esplicita `free-submission-v1`;
+  nessuna abilitazione retroattiva delle edizioni storiche.
+- Incremento 3A: pannello «Concludi la tua iscrizione», conferma esplicita,
+  ricevuta server e contenuti in sola lettura dopo l'invio; gestione errori,
+  token obsoleti e modalità storica senza pulsante utilizzabile.
+- Incremento 3B: email definitiva tramite outbox transazionale, BullMQ e worker
+  esistenti, con payload cifrato, unicità dell'evento logico e retry. Un errore
+  SMTP successivo non annulla l'iscrizione. La consegna SMTP esattamente una volta
+  non è garantita, anche con deduplicazione applicativa.
+- Incremento 4: per nuovi manifest con policy gratuita supportata, un'opera
+  tecnicamente pronta e ammessa è selezionabile soltanto con ricevuta della stessa
+  iscrizione e organizzazione. Il congelamento ricontrolla il criterio sotto lock;
+  validità tecnica, storico senza policy e manifest già congelati sono preservati.
+  Nessuna dipendenza dalla consegna email.
+- Incremento 5: test browser verticale sulla stessa iscrizione, da login/catalogo
+  a compilazione, upload reale, verifica del worker, ammissione dall'interfaccia
+  organizzatore, invio, ricevuta e sola lettura dopo ricaricamento. Verificata la
+  conferma email in Mailpit isolato e la selezionabilità prima/dopo tramite SQL.
+  Il congelamento dopo scadenza è coperto separatamente da SQL e integrazione,
+  inclusa la concorrenza: non è attraversato nel test browser verticale.
+- Stabilizzato il test del calendario giuria usando un unico `referenceTime`,
+  senza tolleranze aggiuntive, attese artificiali o asserzioni indebolite.
+
+Migrazioni incrementali: 24 prontezza; 25 invio/ricevuta e protezioni dei
+contenuti; 26 conferma email; 27 RLS restrittiva sull'inserimento outbox;
+28 selezionabilità giuria; 29 trigger di immutabilità dei nove campi identificativi
+outbox, lasciando operativi stato e metadati di consegna. Nessuna riscrittura
+delle migrazioni precedenti o dei dati storici.
+
+Verifiche finali locali consolidate: **257/257 unitari, 181/181 integrazione/RLS
+e 31/31 E2E senza esclusioni**, oltre a lint, formattazione, typecheck, build e
+`git diff --check`. Email provata con **Mailpit isolato**, non con recapito reale
+in produzione. Questo aggiornamento documentale non ripete le suite.
+
+Rimane assente un selettore organizzatore dedicato per abilitare la policy
+dall'interfaccia: le nuove bozze gratuite abilitate sono configurate tramite i
+percorsi server esistenti. Voti, punteggi, finalizzazione delle valutazioni,
+classifiche, premi e pubblicazione dei risultati richiedono ancora sviluppo.
+Non è dichiarato completo l'intero concorso né pronto il lancio pubblico.
+
+Stato operativo riferito alla chiusura dell'incremento 5: le migrazioni **26–29
+non sono ancora applicate al database ordinario `lumio`**. Nessun accesso al
+database in questa sessione documentale. Gli incrementi 1–5 sono salvati localmente;
+non è stato eseguito alcun push o deployment di questo lavoro. Su un target
+autorizzato l'ordine è migrazioni fino alla 29, aggiornamento completo dei worker,
+poi web; vedere [DEPLOYMENT.md](DEPLOYMENT.md). Riferimenti funzionali:
+[REGISTRATION-READINESS.md](REGISTRATION-READINESS.md),
+[JURY-SUBMISSION.md](JURY-SUBMISSION.md) e [ROADMAP.md](ROADMAP.md).
+
 ## Rifiniture UX organizzatore e giuria
 
 Concorsi esistenti prima del modulo di creazione, schede organizzazione

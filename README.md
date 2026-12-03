@@ -1,6 +1,6 @@
 # Lumio
 
-Piattaforma per concorsi fotografici. Stato: **F3 — opere, originali e anteprime fotografiche locali**.
+Piattaforma per concorsi fotografici. Stato: **invio definitivo delle iscrizioni gratuite e consultazione giuria implementati e verificati localmente**. Voti, punteggi, classifiche, premi e pubblicazione dei risultati restano da sviluppare; il concorso completo e la prontezza per la produzione non sono ancora verificati.
 
 ## Implementato
 
@@ -76,7 +76,7 @@ apps/web contiene UI e moduli server. packages/database possiede schema, migrazi
 
 [Architettura](ARCHITECTURE.md) · [Database](DATABASE.md) · [Sicurezza](SECURITY.md) · [Tenancy](MULTITENANCY.md) · [Deployment](DEPLOYMENT.md) · [Contribuire](CONTRIBUTING.md).
 
-F0.3 e F1 sono implementate. F2 aggiunge profili, catalogo e bozze di iscrizione; F3 aggiunge opere e fotografie con elaborazione asincrona locale. B2.3b aggiunge la consultazione giuria; pagamenti, votazione e conferma definitiva restano successivi. Nessuna infrastruttura cloud è stata attivata.
+F0.3 e F1 sono implementate. F2 aggiunge profili, catalogo e bozze di iscrizione; F3 aggiunge opere e fotografie con elaborazione asincrona locale. B2.3b aggiunge la consultazione giuria. Gli incrementi 1–5 aggiungono prontezza, invio definitivo, ricevuta, email e collegamento alla selezionabilità per la giuria delle nuove edizioni gratuite abilitate. Pagamenti, votazione e risultati restano successivi. Vedere [ROADMAP.md](ROADMAP.md) per dipendenze e limiti del pilota; nessuna infrastruttura cloud è stata attivata.
 
 ## Console Lumio e inviti
 
@@ -128,7 +128,7 @@ verifiche documentali e contenuto delle opere restano non supportati o manuali: 
 
 Dopo l'accettazione dell'invito, attivare l'autenticatore e aprire **Account → Le tue organizzazioni → nome organizzazione**. La Console Lumio resta dedicata al provisioning: un Super Admin senza membership non gestisce i concorsi dell'organizzazione.
 
-Creare il concorso permanente e poi una o più edizioni. La bozza può essere incompleta. Configurare date (ora locale del dispositivo, salvate in UTC), sezioni singole o portfolio e relativo ordine, quote in centesimi, documenti testuali, formati/dimensioni/profilo colore e metodo di voto. Queste sono impostazioni: elaborazione immagini, pagamenti e voto non sono ancora operativi.
+Creare il concorso permanente e poi una o più edizioni. La bozza può essere incompleta. Configurare date (ora locale del dispositivo, salvate in UTC), sezioni singole o portfolio e relativo ordine, quote in centesimi, documenti testuali, formati/dimensioni/profilo colore e metodo di voto. L'elaborazione fotografica asincrona è operativa localmente; quote e metodo di voto sono ancora soltanto impostazioni, senza pagamenti o motore di voto.
 
 Ogni salvataggio dell'edizione crea una revisione completa, consultabile da **Versioni salvate**. La pubblicazione richiede descrizione, quattro date ordinate, regolamento, privacy e almeno una sezione valida; congela la configurazione. Dopo la pubblicazione è disponibile soltanto l'archiviazione. Da F2, le edizioni pubblicate e attive compaiono nel catalogo pubblico e accettano bozze di iscrizione soltanto tra apertura inclusa e chiusura esclusa.
 
@@ -142,9 +142,54 @@ Aprire **Account → Il tuo profilo** per salvare i dati personali riutilizzabil
 
 La bozza copia il profilo e conserva versione e testo dei documenti dell'edizione insieme ai timestamp. Modificare il profilo non modifica le iscrizioni esistenti e viceversa. **Usa i dati del profilo** copia esplicitamente i valori nel modulo; occorre salvarli. Nome, cognome e paese completano i dati minimi; gli altri campi sono facoltativi.
 
-Gli stati dell'iscrizione distinguono dati personali da completare e dati personali compilati; non rappresentano la verifica delle fotografie. Non esiste ancora conferma definitiva. Dopo chiusura, archiviazione o sospensione non si può modificare la bozza; il partecipante può ancora consultare i propri dati e documenti. L'organizzatore con MFA consulta iscrizioni e opere paginate dal server, con esiti tecnici e ammissioni per singola opera. Il catalogo e le liste personali mostrano fino a 100 record; la lettura diretta di una propria iscrizione non ha questo limite.
+Gli stati della bozza distinguono dati personali da completare e dati personali compilati; non rappresentano la verifica delle fotografie né l'invio definitivo. Quest'ultimo ha una ricevuta persistente separata per le edizioni abilitate, come descritto sotto. Dopo invio definitivo, chiusura, archiviazione o sospensione non si possono modificare i contenuti dell'iscrizione; il partecipante può ancora consultare i propri dati e documenti e modificare il profilo personale globale. L'organizzatore con MFA consulta iscrizioni e opere paginate dal server, con esiti tecnici, ammissioni per singola opera e stato dell'invio. Il catalogo e le liste personali mostrano fino a 100 record; la lettura diretta di una propria iscrizione non ha questo limite.
 
-La pagina della bozza conferma la ricezione, identifica concorso/edizione/organizzazione e indica il contatto organizzatore e il prossimo passo. Le singole opere richiedono un'ammissione amministrativa prima di un nuovo congelamento per la giuria. Per le nuove iscrizioni viene preparata nella stessa transazione una email di riepilogo asincrona, con link alla bozza; lo stato di invio è visibile nella pagina. La ricevuta conferma il salvataggio, non l'iscrizione definitiva. Le bozze precedenti mostrano il riepilogo ma non generano invii retroattivi. Le decisioni sulle opere producono notifiche proprietarie e riepiloghi email raggruppati ogni cinque minuti, disattivabili con una preferenza dedicata. In locale queste email arrivano in Mailpit manuale, mentre quelle dei test restano nella Mailpit dedicata. Vedere [WORK-ADMISSION.md](WORK-ADMISSION.md).
+La pagina della bozza conferma il salvataggio, identifica concorso/edizione/organizzazione e indica il contatto organizzatore e il prossimo passo. Le singole opere richiedono un'ammissione amministrativa prima di un nuovo congelamento per la giuria. Per le nuove iscrizioni viene preparata nella stessa transazione una email di riepilogo asincrona, con link alla bozza; lo stato di invio è visibile nella pagina. Questa email conferma l'apertura della bozza, non l'invio definitivo, che ha una ricevuta e una comunicazione separate. Le bozze precedenti mostrano il riepilogo ma non generano invii retroattivi. Le decisioni sulle opere producono notifiche proprietarie e riepiloghi email raggruppati ogni cinque minuti, disattivabili con una preferenza dedicata. In locale queste email arrivano in Mailpit manuale, mentre quelle dei test restano nella Mailpit dedicata. Vedere [WORK-ADMISSION.md](WORK-ADMISSION.md).
+
+### Invio definitivo gratuito — incrementi 1–5
+
+Il percorso è implementato per le nuove edizioni gratuite con policy esplicita
+`free-submission-v1`. Non viene abilitato retroattivamente: le edizioni storiche
+conservano la precedente modalità. Non esiste ancora un selettore organizzatore
+dedicato per attivare la policy dall'interfaccia; la configurazione usa i percorsi
+server esistenti prima della pubblicazione.
+
+Il riepilogo server controlla dati personali, opere attive e revisioni correnti
+tecnicamente pronte. Nella sezione **Concludi la tua iscrizione**, il partecipante
+conferma esplicitamente l'invio; il server ricontrolla proprietà, contenuti,
+sessione e scadenza sotto lock. Ricevuta persistente, audit ed evento email sono
+atomici, con invio idempotente. Dopo la conferma dati, opere e fotografie restano
+in sola lettura; il profilo personale globale resta modificabile.
+
+La validità tecnica, l'ammissione amministrativa e l'invio sono distinti.
+Per un nuovo manifest con la policy supportata, un'opera deve essere tecnicamente
+pronta, ammessa e appartenere a un'iscrizione inviata. La ricevuta viene
+ricontrollata durante il congelamento; manifest già congelati e modalità storica
+rimangono invariati. Vedere [REGISTRATION-READINESS.md](REGISTRATION-READINESS.md)
+e [JURY-SUBMISSION.md](JURY-SUBMISSION.md).
+
+L'email definitiva usa outbox, BullMQ e worker esistenti; un errore SMTP non
+annulla l'iscrizione. Un solo evento logico non garantisce consegna SMTP
+esattamente una volta. È stata verificata con **Mailpit isolato**, non con
+recapito reale di produzione.
+
+Verifiche locali consolidate: **257 unitari, 181 integrazione/RLS e 31 E2E**,
+oltre a lint, formattazione, typecheck e build. Il test browser verticale
+`tests/e2e/registration-journey.spec.ts` attraversa il percorso partecipante fino
+alla ricevuta e alla conferma email in Mailpit, con ammissione dall'interfaccia
+organizzatore. La selezionabilità è controllata anche tramite SQL nello stesso
+scenario. Il congelamento dopo scadenza è verificato separatamente tramite SQL
+e integrazione, inclusa la concorrenza: **non è attraversato nel test browser
+verticale**.
+
+Alla chiusura dell'incremento 5, il 3 dicembre 2026, le migrazioni **26–29 non
+sono ancora applicate al database ordinario `lumio`**. Questo stato operativo
+è riportato dalle verifiche precedenti, senza nuovi accessi al database in questo
+aggiornamento documentale. Gli incrementi sono salvati in commit locali, fino a
+`5d2fe4f`; non è stato eseguito alcun push o deployment di questo lavoro.
+Per aggiornare un target autorizzato seguire [DEPLOYMENT.md](DEPLOYMENT.md):
+migrazioni richieste fino alla 29, aggiornamento completo dei worker, poi web.
+Queste istruzioni non autorizzano nuove migrazioni o un rilascio.
 
 ## Interfaccia
 
@@ -162,4 +207,4 @@ Sono accettati JPEG/PNG/TIFF se consentiti dal regolamento. Limiti operativi ini
 
 **Storage locale:** `.data/media`, fuori da `public` e ignorato da Git. Web e worker devono usare lo stesso disco. I test usano esclusivamente `.data/media-test` e ignorano eventuale `MEDIA_ROOT` di sviluppo/produzione. Servono PostgreSQL, Redis e worker accesi; senza worker l’originale è salvato e l’anteprima rimane in attesa. Nessun nuovo servizio cloud. Prima del rilascio su servizi separati è necessario uno storage privato condiviso: il Blueprint Render esistente non è pronto per i file F3.
 
-La conformità delle fotografie non equivale alla conferma dell’iscrizione. Pagamenti, invio definitivo, riordino portfolio, esportazione giuria e votazione restano pianificati. La consultazione delle copie anonime è disponibile soltanto ai giurati autorizzati, tramite l'area B2.3b. Gli organizzatori non ricevono in questa fase accesso ai file dei partecipanti.
+La conformità delle fotografie non equivale all'invio definitivo o all'ammissione amministrativa. Pagamenti, riordino portfolio, esportazione giuria, votazione, classifiche, premi e pubblicazione dei risultati restano pianificati. La consultazione delle copie anonime è disponibile soltanto ai giurati autorizzati, tramite l'area B2.3b. Gli organizzatori autorizzati consultano anteprime amministrative private per esaminare le opere, senza accesso generalizzato agli originali.
