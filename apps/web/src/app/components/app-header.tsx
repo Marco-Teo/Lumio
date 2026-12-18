@@ -36,11 +36,12 @@ export function AppHeader({
               </Link>
               <Link
                 href="/registrations"
+                aria-label="Le mie iscrizioni"
                 aria-current={
                   path.startsWith('/registrations') ? 'page' : undefined
                 }
               >
-                Le mie iscrizioni
+                <span>Le mie </span>iscrizioni
               </Link>
             </>
           )}

@@ -199,6 +199,27 @@ test('organizer reviews works, participant sees private outcomes and organizer f
   });
   try {
     await page.goto(url);
+    // The isolated worker may already own the copy jobs when the fixture returns.
+    const copies = page.getByRole('region', {
+      name: 'Preparazione privata delle copie giuria',
+    });
+    await expect
+      .poll(
+        async () => {
+          if (
+            await copies
+              .getByRole('button', { name: 'Rilascia immagini alla giuria' })
+              .isVisible()
+          )
+            return true;
+          await copies
+            .getByRole('button', { name: 'Aggiorna stato copie' })
+            .click();
+          return false;
+        },
+        { timeout: 20000 },
+      )
+      .toBe(true);
     await expect(
       page.getByRole('button', { name: 'Rilascia immagini alla giuria' }),
     ).toBeEnabled();

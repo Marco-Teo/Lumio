@@ -211,17 +211,19 @@ export function CompetitionConsole({
   }
   return (
     <div className="competition-console">
-      <p className="page-description">
-        Apri un concorso per raggiungere le sue edizioni. In ogni edizione trovi
-        configurazione, calendario e inviti giuria. Gli inviti personali
-        ricevuti restano invece nel tuo account.
-      </p>
-      <p>
-        Per ogni edizione: configura e pubblica, raccogli le opere, verifica gli
-        esiti tecnici e decidi l’ammissione. Dopo la scadenza seleziona e
-        congela le opere, prepara le copie private e rilasciale esplicitamente
-        alla giuria.
-      </p>
+      <details className="organizer-guide">
+        <summary>Come gestire un’edizione</summary>
+        <p>
+          Configura e pubblica l’edizione. Durante le iscrizioni verifica le
+          opere e decidi le ammissioni. Dopo la scadenza seleziona e congela le
+          opere, prepara le copie private e rilasciale esplicitamente alla
+          giuria.
+        </p>
+        <p>
+          Calendario e inviti si gestiscono per edizione. Gli inviti personali
+          ricevuti restano nel tuo account.
+        </p>
+      </details>
       <p role="status">{message}</p>
       <section
         className="contest-list"
@@ -251,8 +253,9 @@ export function CompetitionConsole({
               <p>{contest.description}</p>
               <small>{contest.slug}</small>
               <p>
-                Vedi {contest.editions.length} edizioni · Calendario e inviti
-                giuria
+                Vedi {contest.editions.length}{' '}
+                {contest.editions.length === 1 ? 'edizione' : 'edizioni'} ·
+                Calendario e inviti giuria
               </p>
             </div>
             <div className="actions">
@@ -300,152 +303,170 @@ export function CompetitionConsole({
                   iniziare.
                 </p>
               )}
-              {contest.editions.map((edition) => (
-                <div
-                  key={edition.id}
-                  className="edition-row"
-                  id={`edition-${edition.id}`}
-                >
-                  <h4>
-                    {edition.name} — {edition.identifier}
-                  </h4>
-                  <p>
-                    Stato:{' '}
-                    {edition.status === 'draft'
-                      ? 'Bozza'
-                      : edition.status === 'published'
-                        ? 'Pubblicata'
-                        : 'Archiviata'}{' '}
-                    · Versione {edition.version}
-                  </p>
-                  {edition.status === 'draft' && (
-                    <PublicationChecklist
-                      configuration={edition.revisions[0]?.configuration}
-                    />
-                  )}
-                  {editionSchema.parse(edition.revisions[0].configuration)
-                    .regulatoryProfile && (
-                    <p>
-                      Configurazione FIAF selezionata — verifiche normative
-                      complete non disponibili
-                    </p>
-                  )}
-                  {editionNotice?.id === edition.id && (
-                    <p className="publication-feedback">{editionNotice.text}</p>
-                  )}
-                  <div className="actions">
-                    <Link
-                      href={`/organizations/${organizationId}/editions/${edition.id}/works`}
-                    >
-                      Iscrizioni e opere — Preparazione giuria
-                    </Link>
-                    {edition.status === 'published' && (
-                      <Link href={`/editions/${edition.id}`}>
-                        Apri pagina pubblica
-                      </Link>
-                    )}
-                    <button
-                      type="button"
-                      aria-expanded={juryEdition === edition.id}
-                      aria-controls={`jury-${edition.id}`}
-                      onClick={() =>
-                        setJuryEdition(
-                          juryEdition === edition.id ? null : edition.id,
-                        )
-                      }
-                    >
-                      Calendario e inviti giuria
-                    </button>
-                    <button
-                      disabled={busy}
-                      onClick={() => {
-                        setEditingEdition({
-                          contestId: contest.id,
-                          edition,
-                          configuration: editionSchema.parse(
-                            edition.revisions[0].configuration,
-                          ),
-                        });
-                        setHistory(null);
-                      }}
-                    >
+              {contest.editions.map((edition) => {
+                const config = editionSchema.parse(
+                  edition.revisions[0].configuration,
+                );
+                return (
+                  <div
+                    key={edition.id}
+                    className="edition-row"
+                    id={`edition-${edition.id}`}
+                  >
+                    <h4>
+                      {edition.name} — {edition.identifier}
+                    </h4>
+                    <p className="edition-state" data-state={edition.status}>
+                      Stato:{' '}
                       {edition.status === 'draft'
-                        ? 'Configura edizione'
-                        : 'Visualizza configurazione'}
-                    </button>
-                    <button
-                      disabled={busy}
-                      onClick={() => {
-                        setHistory(edition);
-                        setEditingEdition(null);
-                      }}
-                    >
-                      Versioni salvate
-                    </button>
-                    {edition.status !== 'archived' && (
+                        ? 'Bozza'
+                        : edition.status === 'published'
+                          ? 'Pubblicata'
+                          : 'Archiviata'}{' '}
+                      · Versione {edition.version}
+                    </p>
+                    <p className="edition-timing">
+                      {config.sections.length}{' '}
+                      {config.sections.length === 1 ? 'sezione' : 'sezioni'} ·{' '}
+                      {config.closesAt
+                        ? 'Scadenza ' +
+                          new Date(config.closesAt).toLocaleString('it-IT', {
+                            dateStyle: 'medium',
+                            timeStyle: 'short',
+                            timeZone: 'Europe/Rome',
+                          }) +
+                          ' (Roma)'
+                        : 'Scadenza da configurare'}
+                    </p>
+                    {edition.status === 'draft' && (
+                      <PublicationChecklist
+                        configuration={edition.revisions[0]?.configuration}
+                      />
+                    )}
+                    {config.regulatoryProfile && (
+                      <p>
+                        Configurazione FIAF selezionata — verifiche normative
+                        complete non disponibili
+                      </p>
+                    )}
+                    {editionNotice?.id === edition.id && (
+                      <p className="publication-feedback">
+                        {editionNotice.text}
+                      </p>
+                    )}
+                    <div className="actions">
+                      <Link
+                        href={`/organizations/${organizationId}/editions/${edition.id}/works`}
+                      >
+                        Iscrizioni e opere — Preparazione giuria
+                      </Link>
+                      {edition.status === 'published' && (
+                        <Link href={`/editions/${edition.id}`}>
+                          Apri pagina pubblica
+                        </Link>
+                      )}
+                      <button
+                        type="button"
+                        aria-expanded={juryEdition === edition.id}
+                        aria-controls={`jury-${edition.id}`}
+                        onClick={() =>
+                          setJuryEdition(
+                            juryEdition === edition.id ? null : edition.id,
+                          )
+                        }
+                      >
+                        Calendario e inviti giuria
+                      </button>
                       <button
                         disabled={busy}
                         onClick={() => {
-                          const status =
-                            edition.status === 'draft'
-                              ? 'published'
-                              : 'archived';
-                          if (
-                            !window.confirm(
-                              status === 'published'
-                                ? 'Pubblicare questa edizione? La configurazione non sarà più modificabile. Le iscrizioni saranno disponibili nelle date configurate.'
-                                : 'Archiviare questa edizione?',
-                            )
-                          )
-                            return;
-                          void perform(
-                            async () => {
-                              await call(
-                                `${base}/${contest.id}/editions/${edition.id}`,
-                                {
-                                  method: 'PATCH',
-                                  body: JSON.stringify({
-                                    status,
-                                    version: edition.version,
-                                  }),
-                                },
-                              );
-                              setEditingEdition(null);
-                            },
-                            status === 'published'
-                              ? 'Edizione pubblicata correttamente. Ora è visibile in Edizioni pubblicate. La configurazione è bloccata.'
-                              : 'Edizione archiviata.',
-                            edition.id,
-                          );
+                          setEditingEdition({
+                            contestId: contest.id,
+                            edition,
+                            configuration: config,
+                          });
+                          setHistory(null);
                         }}
                       >
                         {edition.status === 'draft'
-                          ? 'Pubblica edizione'
-                          : 'Archivia edizione'}
+                          ? 'Configura edizione'
+                          : 'Visualizza configurazione'}
                       </button>
+                      <button
+                        disabled={busy}
+                        onClick={() => {
+                          setHistory(edition);
+                          setEditingEdition(null);
+                        }}
+                      >
+                        Versioni salvate
+                      </button>
+                      {edition.status !== 'archived' && (
+                        <button
+                          className={
+                            edition.status === 'draft'
+                              ? 'publish-edition'
+                              : 'danger'
+                          }
+                          disabled={busy}
+                          onClick={() => {
+                            const status =
+                              edition.status === 'draft'
+                                ? 'published'
+                                : 'archived';
+                            if (
+                              !window.confirm(
+                                status === 'published'
+                                  ? 'Pubblicare questa edizione? La configurazione non sarà più modificabile. Le iscrizioni saranno disponibili nelle date configurate.'
+                                  : 'Archiviare questa edizione?',
+                              )
+                            )
+                              return;
+                            void perform(
+                              async () => {
+                                await call(
+                                  `${base}/${contest.id}/editions/${edition.id}`,
+                                  {
+                                    method: 'PATCH',
+                                    body: JSON.stringify({
+                                      status,
+                                      version: edition.version,
+                                    }),
+                                  },
+                                );
+                                setEditingEdition(null);
+                              },
+                              status === 'published'
+                                ? 'Edizione pubblicata correttamente. Ora è visibile in Edizioni pubblicate. La configurazione è bloccata.'
+                                : 'Edizione archiviata.',
+                              edition.id,
+                            );
+                          }}
+                        >
+                          {edition.status === 'draft'
+                            ? 'Pubblica edizione'
+                            : 'Archivia edizione'}
+                        </button>
+                      )}
+                    </div>
+                    {juryEdition === edition.id && (
+                      <div id={`jury-${edition.id}`}>
+                        <p className="eyebrow">
+                          {contest.name} → {edition.name} → Gestione giuria
+                        </p>
+                        <JurySettings
+                          key={`${edition.id}-${edition.version}`}
+                          organizationId={organizationId}
+                          editionId={edition.id}
+                          editionVersion={edition.version}
+                          status={edition.status}
+                          sections={config.sections}
+                        />
+                      </div>
                     )}
                   </div>
-                  {juryEdition === edition.id && (
-                    <div id={`jury-${edition.id}`}>
-                      <p className="eyebrow">
-                        {contest.name} → {edition.name} → Gestione giuria
-                      </p>
-                      <JurySettings
-                        key={`${edition.id}-${edition.version}`}
-                        organizationId={organizationId}
-                        editionId={edition.id}
-                        editionVersion={edition.version}
-                        status={edition.status}
-                        sections={
-                          editionSchema.parse(
-                            edition.revisions[0].configuration,
-                          ).sections
-                        }
-                      />
-                    </div>
-                  )}
-                </div>
-              ))}
+                );
+              })}
             </section>
           </article>
         ))}
@@ -456,6 +477,7 @@ export function CompetitionConsole({
         tabIndex={-1}
       >
         <h2>{editingContest.id ? 'Modifica concorso' : 'Nuovo concorso'}</h2>
+        <p className="field-hint">* Campo obbligatorio</p>
         <FormFeedback issues={contestErrors}>
           <form onSubmit={saveContest} noValidate>
             <FormErrorSummary />
@@ -468,7 +490,11 @@ export function CompetitionConsole({
                 onChange={(e) => changeContest('name', e.target.value)}
               />
             </FormField>
-            <FormField label="Slug concorso" path="slug">
+            <FormField
+              label="Slug concorso"
+              path="slug"
+              hint="Identificativo breve da 2 a 80 caratteri. Usa lettere minuscole e numeri, con trattini singoli tra le parole. Esempio: luce-naturale."
+            >
               <input
                 required
                 minLength={2}

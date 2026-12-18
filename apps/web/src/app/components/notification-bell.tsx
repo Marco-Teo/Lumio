@@ -152,6 +152,14 @@ export function NotificationBell() {
           setOpen(opening);
           if (opening) panel.current?.focus();
         }}
+        onBlur={(event) => {
+          if (
+            event.relatedTarget &&
+            !event.currentTarget.contains(event.relatedTarget) &&
+            event.relatedTarget !== trigger.current
+          )
+            close();
+        }}
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
             event.preventDefault();

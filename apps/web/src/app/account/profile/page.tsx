@@ -17,7 +17,7 @@ export default async function ProfilePage() {
       </main>
     );
   return (
-    <main className="platform">
+    <main className="platform personal-profile">
       <nav className="actions">
         <Link href="/">Home</Link>
         <Link href="/account">Il tuo account</Link>

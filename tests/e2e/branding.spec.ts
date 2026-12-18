@@ -20,7 +20,7 @@ test('approved logo preserves the mark, clears inner spaces and remains accessib
       await header.evaluate(
         (element) => getComputedStyle(element).backgroundColor,
       ),
-    ).toBe('rgb(32, 33, 38)');
+    ).toBe('rgb(37, 39, 43)');
     const logo = header.getByRole('img', { name: 'Lumio', exact: true });
     await expect(logo).toBeVisible();
     await expect(logo).toHaveAttribute('src', '/brand/lumio-logo.png');

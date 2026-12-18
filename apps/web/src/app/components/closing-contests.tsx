@@ -9,12 +9,23 @@ import { ContestCover } from './contest-cover';
 export function ClosingContests({
   editions,
   initialNow,
+  home = false,
+  fallback,
 }: {
   editions: EditionSummary[];
   initialNow: number;
+  home?: boolean;
+  fallback?: EditionSummary;
 }) {
   const [now, setNow] = useState(initialNow);
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(() =>
+    home
+      ? Math.max(
+          0,
+          editions.findIndex((item) => item.coverVersion),
+        )
+      : 0,
+  );
   const [paused, setPaused] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -24,6 +35,7 @@ export function ClosingContests({
     (edition) => new Date(edition.closesAt).getTime() > now,
   );
   const count = visible.length;
+  const hasCovers = visible.some((item) => item.coverVersion);
   const current = index % Math.max(count, 1);
   const edition = visible[current];
 
@@ -63,7 +75,19 @@ export function ClosingContests({
           setFocused(false);
       }}
     >
-      <p className="eyebrow">IN SCADENZA</p>
+      {!home && <p className="eyebrow">IN SCADENZA</p>}
+      {home && !hasCovers && fallback && (
+        <div className="home-fallback">
+          <ContestCover
+            featured
+            src={contestCoverUrl(fallback.contestId, fallback.coverVersion)}
+            alt={`Copertina di ${fallback.contestName}`}
+          />
+          <Link href={`/editions/${fallback.editionId}`}>
+            {fallback.contestName} <span aria-hidden="true">↗</span>
+          </Link>
+        </div>
+      )}
       {edition ? (
         <>
           <div
@@ -77,20 +101,39 @@ export function ClosingContests({
               setTouchStart(null);
             }}
           >
-            <ContestCover
-              src={contestCoverUrl(edition.contestId, edition.coverVersion)}
-            />
+            {(!home || edition.coverVersion) && (
+              <ContestCover
+                src={contestCoverUrl(edition.contestId, edition.coverVersion)}
+                featured={home}
+                alt={home ? `Copertina di ${edition.contestName}` : ''}
+              />
+            )}
             <div
               className="closing-caption"
               aria-live={paused || reducedMotion ? 'polite' : 'off'}
             >
-              <p className="badge badge-sage">Iscrizioni aperte</p>
-              <h2>{edition.contestName}</h2>
+              {home ? (
+                <>
+                  <h2>
+                    <Link href={`/editions/${edition.editionId}`}>
+                      {edition.contestName} <span aria-hidden="true">↗</span>
+                    </Link>
+                  </h2>
+                  <p className="closing-organizer">
+                    {edition.name} · {edition.organizationName}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="badge badge-sage">Iscrizioni aperte</p>
+                  <h2>{edition.contestName}</h2>
+                  <p>
+                    {edition.name} · {edition.organizationName}
+                  </p>
+                </>
+              )}
               <p>
-                {edition.name} · {edition.organizationName}
-              </p>
-              <p>
-                Iscrizioni fino al{' '}
+                {home ? 'Entro il ' : 'Iscrizioni fino al '}
                 <time dateTime={edition.closesAt}>
                   {new Date(edition.closesAt).toLocaleDateString('it-IT', {
                     day: 'numeric',
@@ -100,12 +143,14 @@ export function ClosingContests({
                   })}
                 </time>
               </p>
-              <Link
-                className="button-link"
-                href={`/editions/${edition.editionId}`}
-              >
-                Scopri il concorso <span aria-hidden="true">→</span>
-              </Link>
+              {!home && (
+                <Link
+                  className="button-link"
+                  href={`/editions/${edition.editionId}`}
+                >
+                  Scopri il concorso <span aria-hidden="true">→</span>
+                </Link>
+              )}
             </div>
           </div>
           {count > 1 && (
@@ -138,6 +183,11 @@ export function ClosingContests({
             </div>
           )}
         </>
+      ) : home ? (
+        <div className="home-fallback">
+          <p>Al momento non ci sono concorsi con iscrizioni aperte.</p>
+          <Link href="/editions#concorsi">Vai al catalogo</Link>
+        </div>
       ) : (
         <div className="closing-empty">
           <h2>Il prossimo concorso ti aspetta.</h2>

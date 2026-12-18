@@ -98,6 +98,10 @@ export function SubmissionPanel({
   useEffect(() => {
     if (confirm) consent.current?.focus();
   }, [confirm]);
+  const photoCount = summary.works.reduce(
+    (count, work) => count + work.photos.length,
+    0,
+  );
   const locked = busy || confirm;
   const canSend =
     fresh &&
@@ -171,15 +175,34 @@ export function SubmissionPanel({
 
   return (
     <>
-      <p role="status">
-        {receipt
-          ? 'Invio registrato.'
-          : summary.submission.policySupported
-            ? 'Bozza salvata: invio ancora da confermare.'
-            : 'Modalità precedente: invio definitivo non previsto.'}{' '}
-        <a href="#submission-heading">Vai alla conclusione</a>
+      <p
+        role="status"
+        className="registration-progress"
+        data-complete={Boolean(receipt) || canSend}
+      >
+        <strong>
+          {receipt
+            ? 'Invio registrato.'
+            : canSend
+              ? 'Pronta per la conferma'
+              : summary.submission.policySupported
+                ? 'Bozza salvata: invio ancora da confermare.'
+                : 'Modalità precedente: invio definitivo non previsto.'}
+        </strong>{' '}
+        {fresh && !receipt && (
+          <span>
+            Dati personali{' '}
+            {summary.profileComplete ? 'completi' : 'da completare'} · Opere
+            pronte {summary.works.filter((w) => w.technicalReady).length}/
+            {summary.works.length}
+          </span>
+        )}
+        <a href="#submission-heading">
+          {receipt ? 'Vedi ricevuta' : 'Vai alla conclusione'}
+        </a>
       </p>
       <fieldset
+        className="registration-content"
         disabled={locked}
         style={{ minWidth: 0 }}
         onChangeCapture={() => {
@@ -210,7 +233,8 @@ export function SubmissionPanel({
       </fieldset>
       {children}
       <section
-        className="publication-feedback"
+        className="publication-feedback submission-review"
+        data-sent={Boolean(receipt)}
         aria-labelledby="submission-heading"
         aria-busy={busy}
       >
@@ -233,7 +257,7 @@ export function SubmissionPanel({
               )}
             </p>
             {receipt && (
-              <div role="status">
+              <div className="submission-receipt" role="status">
                 <p>
                   Invio registrato il{' '}
                   {new Date(receipt.submittedAt).toLocaleString('it-IT', {
@@ -250,18 +274,20 @@ export function SubmissionPanel({
                 </p>
               </div>
             )}
-            <p>
-              Dati personali:{' '}
-              {summary.profileComplete ? 'completi' : 'da completare'}.
-            </p>
-            <p>
-              Opere tecnicamente pronte:{' '}
-              <strong>
-                {summary.works.filter((work) => work.technicalReady).length} su{' '}
-                {summary.works.length}
-              </strong>
-              .
-            </p>
+            <div className="submission-facts">
+              <p>
+                Dati personali:{' '}
+                {summary.profileComplete ? 'completi' : 'da completare'}.
+              </p>
+              <p>
+                Opere tecnicamente pronte:{' '}
+                <strong>
+                  {summary.works.filter((work) => work.technicalReady).length}{' '}
+                  su {summary.works.length}
+                </strong>
+                .
+              </p>
+            </div>
             <details>
               <summary>Dettaglio verifiche tecniche</summary>
               <ul>
@@ -285,7 +311,7 @@ export function SubmissionPanel({
               </ul>
             </details>
             {!receipt && summary.problems.length > 0 && (
-              <div>
+              <div className="submission-tasks">
                 <h3>Prima di inviare</h3>
                 <ul>
                   {summary.problems.map((problem, index) => (
@@ -335,6 +361,7 @@ export function SubmissionPanel({
           summary.submission.canSubmitNow &&
           !confirm && (
             <button
+              className="send-registration"
               ref={launch}
               type="button"
               disabled={!canSend || busy}
@@ -362,6 +389,11 @@ export function SubmissionPanel({
           <fieldset disabled={busy}>
             <legend>Conferma definitiva</legend>
             <p>
+              {configuration.name} · {summary.works.length}{' '}
+              {summary.works.length === 1 ? 'opera' : 'opere'} · {photoCount}{' '}
+              {photoCount === 1 ? 'fotografia' : 'fotografie'}
+            </p>
+            <p>
               Il riepilogo riguarda i contenuti salvati sul server. Annulla se
               devi ancora salvare modifiche locali.
             </p>
@@ -384,6 +416,7 @@ export function SubmissionPanel({
                 disabled={
                   busy || !canSend || confirmedToken !== summary.contentToken
                 }
+                className="send-registration"
                 onClick={() => void submit()}
               >
                 {busy ? 'Invio in corso…' : 'Invia definitivamente'}

@@ -303,6 +303,7 @@ export function JurySettings({
           )}
           {data.preparation.complete && !data.preparation.released && (
             <button
+              className="final-action"
               type="button"
               disabled={
                 busy ||
@@ -394,6 +395,10 @@ export function JurySettings({
           aria-describedby={`${uid}-notice ${uid}-dates`}
         >
           <legend>Date delle votazioni</legend>
+          <p className="field-hint">
+            Queste date delimitano la consultazione delle opere rilasciate alla
+            giuria. La registrazione dei voti non è ancora disponibile.
+          </p>
           <label>
             Fuso orario IANA
             <input
@@ -591,6 +596,7 @@ export function JurySettings({
             <div className="actions">
               {i.status !== 'revoked' && (
                 <button
+                  className="danger"
                   aria-label={`Revoca invito ${i.recipientEmail}`}
                   disabled={busy}
                   onClick={() => {
@@ -622,6 +628,7 @@ export function JurySettings({
               {!a.invitationId && ' — nessuna accettazione, non operativo'}
             </p>
             <button
+              className="danger"
               disabled={busy}
               onClick={() => {
                 if (window.confirm('Revocare questo incarico?'))

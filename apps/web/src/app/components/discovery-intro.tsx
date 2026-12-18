@@ -4,18 +4,24 @@ import { ClosingContests } from './closing-contests';
 import type { EditionSummary } from '../../server/participants';
 
 export function DiscoveryIntro({
-  catalog = false,
+  catalog,
+  empty,
+  fallback,
   editions,
   now,
 }: {
-  catalog?: boolean;
+  catalog: boolean;
+  empty: boolean;
+  fallback?: EditionSummary;
   editions: EditionSummary[];
   now: number;
 }) {
   return (
     <div className="discovery-intro">
       <div className="discovery-copy">
-        <p className="eyebrow">LUMIO · CONCORSI FOTOGRAFICI</p>
+        <p className="eyebrow">
+          {catalog ? 'LUMIO · CONCORSI FOTOGRAFICI' : 'Concorsi fotografici'}
+        </p>
         <h1>
           La tua fotografia,
           <br />
@@ -32,14 +38,24 @@ export function DiscoveryIntro({
           >
             Esplora i concorsi <Icon name="arrow" size={18} />
           </Link>
-          {!catalog && (
-            <Link className="text-action" href="/register">
-              Crea account
-            </Link>
-          )}
         </div>
       </div>
-      <ClosingContests editions={editions} initialNow={now} />
+      {empty ? (
+        <section className="closing-contests" aria-label="Concorsi in scadenza">
+          <div className="home-fallback">
+            <h2>Concorsi da scoprire</h2>
+            <p>Non ci sono ancora edizioni pubblicate.</p>
+            <Link href="/editions#concorsi">Vai al catalogo</Link>
+          </div>
+        </section>
+      ) : (
+        <ClosingContests
+          editions={editions}
+          initialNow={now}
+          home={!catalog}
+          fallback={fallback}
+        />
+      )}
     </div>
   );
 }

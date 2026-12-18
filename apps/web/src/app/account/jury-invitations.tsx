@@ -77,8 +77,10 @@ export function JuryInvitations({
             <article key={i.id}>
               <h3>{i.editionName}</h3>
               <p>
-                {i.organizationName} · Sezioni: {i.sections.join(', ')} · Stato:{' '}
-                {juryInvitationLabel(i.status)}
+                {i.organizationName} · Sezioni: {i.sections.join(', ')}
+              </p>
+              <p>
+                <strong>Stato: {juryInvitationLabel(i.status)}</strong>
               </p>
               <p>
                 Scadenza invito:{' '}

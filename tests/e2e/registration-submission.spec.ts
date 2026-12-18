@@ -471,6 +471,14 @@ test('submission UI explains incomplete, pending, rejected, closed and legacy re
         exact: true,
       }),
     ).toHaveCount(0);
+    const failed = await f.setup({ status: 'failed' });
+    await page.goto(failed.path);
+    await expect(page.locator('.photo-card')).toContainText(
+      'Elaborazione non riuscita.',
+    );
+    await expect(
+      panel(page).getByRole('button', { name: 'Conferma e invia iscrizione' }),
+    ).toHaveCount(0);
     const closed = await f.setup();
     await transitionEdition(
       f.admin,

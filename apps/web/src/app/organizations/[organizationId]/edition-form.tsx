@@ -379,6 +379,7 @@ export function EditionForm({
           ))}
         </nav>
         <FormErrorSummary />
+        <p className="field-hint">* Campo obbligatorio</p>
         <fieldset
           id={`${anchor}-general`}
           className="editor-section"
@@ -587,7 +588,11 @@ export function EditionForm({
               maxLength={120}
             />
           </Field>
-          <Field label="Slug edizione" path="slug">
+          <Field
+            label="Slug edizione"
+            path="slug"
+            hint="Identificativo breve da 2 a 80 caratteri. Usa lettere minuscole e numeri, con trattini singoli tra le parole. Esempio: edizione-2027."
+          >
             <input
               value={config.slug}
               onChange={(e) => set('slug', e.target.value)}
@@ -1190,7 +1195,11 @@ export function EditionForm({
                   >
                     Sposta giù
                   </button>
-                  <button type="button" onClick={() => removeSection(index)}>
+                  <button
+                    className="danger"
+                    type="button"
+                    onClick={() => removeSection(index)}
+                  >
                     Rimuovi sezione
                   </button>
                 </div>

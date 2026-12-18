@@ -12,7 +12,7 @@ export default async function Organizations() {
   if (!session) redirect('/login');
   const organizations = await organizationMemberships(session.user.id);
   return (
-    <main className="platform">
+    <main className="platform organizer">
       <div className="page-heading">
         <p className="eyebrow">AREA ORGANIZZATORE</p>
         <h1>Le tue organizzazioni</h1>
@@ -60,7 +60,7 @@ export default async function Organizations() {
               )}
               <p className="field-hint">
                 {org.status === 'active'
-                  ? 'Gestisci i concorsi e consulta le bozze di iscrizione.'
+                  ? 'Gestisci i concorsi e consulta le iscrizioni.'
                   : 'La gestione non è disponibile mentre l’organizzazione è sospesa.'}
               </p>
             </li>

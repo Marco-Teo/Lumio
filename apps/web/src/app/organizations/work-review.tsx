@@ -264,7 +264,10 @@ export function WorkReview({
       </p>
       {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
-      <section className="panel" aria-label="Checklist operativa">
+      <section
+        className="panel edition-checks"
+        aria-label="Checklist operativa"
+      >
         <h2>Percorso dell’edizione</h2>
         <ol>
           <li>
@@ -363,7 +366,7 @@ export function WorkReview({
           valutazione.
         </p>
         {registrations?.items.map((reg) => (
-          <div className="actions" key={reg.id}>
+          <div className="actions review-registration" key={reg.id}>
             <span>
               Iscrizione {reg.id} · {reg.works} opere
             </span>
@@ -431,34 +434,40 @@ export function WorkReview({
           draft.token !== work.token ||
           draft.decisionVersion !== work.decisionVersion;
         return (
-          <article className="panel" key={work.id}>
+          <article className="panel review-work" key={work.id}>
             <h2>{work.title}</h2>
-            <p>
-              Sezione {work.sectionCode} ·{' '}
-              {work.frozen && work.decisionVersion === 0
-                ? 'Nel manifest storico: nessuna ammissione retroattiva richiesta'
-                : admissionLabels[work.state]}
-              {work.frozen ? ' · Nel manifest congelato' : ''}
-            </p>
-            <p>
-              Verifica tecnica:{' '}
-              {work.technicalReady ? 'completa' : 'incompleta o non superata'}.{' '}
-              {work.needsReview
-                ? 'I contenuti sono cambiati: occorre un nuovo esame.'
-                : ''}
-            </p>
-            <p>
-              Invio definitivo:{' '}
-              {work.submissionState === 'legacy'
-                ? 'non previsto dalla modalità storica'
-                : work.submissionState === 'submitted'
-                  ? 'iscrizione inviata'
-                  : work.submissionState === 'pending'
-                    ? 'iscrizione non ancora inviata; opera non selezionabile per nuovi manifest'
-                    : 'policy non supportata; opera non selezionabile per nuovi manifest'}
-              .{' '}
-              {work.frozen ? 'Il manifest già congelato resta invariato.' : ''}
-            </p>
+            <div className="review-facts">
+              <p>
+                <strong>Ammissione amministrativa</strong> Sezione{' '}
+                {work.sectionCode} ·{' '}
+                {work.frozen && work.decisionVersion === 0
+                  ? 'Nel manifest storico: nessuna ammissione retroattiva richiesta'
+                  : admissionLabels[work.state]}
+                {work.frozen ? ' · Nel manifest congelato' : ''}
+              </p>
+              <p data-ready={work.technicalReady}>
+                Verifica tecnica:{' '}
+                {work.technicalReady ? 'completa' : 'incompleta o non superata'}
+                .{' '}
+                {work.needsReview
+                  ? 'I contenuti sono cambiati: occorre un nuovo esame.'
+                  : ''}
+              </p>
+              <p>
+                Invio definitivo:{' '}
+                {work.submissionState === 'legacy'
+                  ? 'non previsto dalla modalità storica'
+                  : work.submissionState === 'submitted'
+                    ? 'iscrizione inviata'
+                    : work.submissionState === 'pending'
+                      ? 'iscrizione non ancora inviata; opera non selezionabile per nuovi manifest'
+                      : 'policy non supportata; opera non selezionabile per nuovi manifest'}
+                .{' '}
+                {work.frozen
+                  ? 'Il manifest già congelato resta invariato.'
+                  : ''}
+              </p>
+            </div>
             {work.reason && <p>Motivazione: {work.reason}</p>}
             <section aria-label="Fotografie dell'opera">
               <h3>Fotografie ({work.photos.length})</h3>
@@ -493,6 +502,7 @@ export function WorkReview({
               </div>
             </section>
             <form
+              className="decision-form"
               onSubmit={(event) => {
                 event.preventDefault();
                 if (pending.current) return;
@@ -671,6 +681,7 @@ export function WorkReview({
         )}
         {candidates && (
           <button
+            className="final-action"
             disabled={busy || !selected.length}
             onClick={() => {
               const chosen = candidates.filter((c) =>

@@ -1,5 +1,6 @@
 import type { EditionConfiguration } from './competitions';
-import { effectivePhotoBytes, photoSizeLabel } from '@lumio/media/limits';
+import { displayPhotoLimit } from './display-photo-limit';
+import { effectivePhotoBytes } from '@lumio/media/limits';
 import {
   sectionPhotoRules,
   supportedPhotoPolicy,
@@ -32,7 +33,7 @@ export function sectionPhotoRulesLabel(
   if (supportedPhotoPolicy(config) && !hasClassification(config, sectionCode))
     return 'Completa la classificazione normativa della sezione per conoscere le regole effettive.';
   const rules = sectionPhotoRules(config, sectionCode);
-  return `Formati: ${rules.formats.join(', ').toUpperCase() || 'nessun formato compatibile'}. Massimo ${photoSizeLabel(effectivePhotoBytes(rules.maxBytes))}. Profilo: ${rules.colorProfile === 'srgb' ? 'sRGB' : 'qualsiasi'}. Minimi: ${rules.minWidth ?? 'libero'} × ${rules.minHeight ?? 'libero'} px; massimo lato lungo: ${rules.maxLongEdge ?? 'libero'} px; massimo lato corto: ${rules.maxShortEdge ?? 'libero'} px.${'exactLongEdge' in rules ? ' Lato maggiore esatto: 2.500 px.' : ''}`;
+  return `Formati: ${rules.formats.join(', ').toUpperCase() || 'nessun formato compatibile'}. Massimo ${displayPhotoLimit(effectivePhotoBytes(rules.maxBytes))}. Profilo: ${rules.colorProfile === 'srgb' ? 'sRGB' : 'qualsiasi'}. Minimi: ${rules.minWidth ?? 'libero'} × ${rules.minHeight ?? 'libero'} px; massimo lato lungo: ${rules.maxLongEdge ?? 'libero'} px; massimo lato corto: ${rules.maxShortEdge ?? 'libero'} px.${'exactLongEdge' in rules ? ' Lato maggiore esatto: 2.500 px.' : ''}`;
 }
 
 export function fiafPhotoPolicyIssues(config: EditionConfiguration): string[] {
