@@ -36,7 +36,7 @@ export default async function RegistrationPage({
   const entries = await listEntries(session.user, registration.id);
   const readiness = await registrationReadiness(session.user, registration.id);
   return (
-    <main className="platform">
+    <main className="platform registration-detail">
       <nav className="actions">
         <Link href="/">Home</Link>
         <Link href="/registrations">Le tue iscrizioni</Link>

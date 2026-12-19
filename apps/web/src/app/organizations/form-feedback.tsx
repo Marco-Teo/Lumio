@@ -32,14 +32,17 @@ export function FormField({
   label,
   path,
   children,
+  hint,
   group = false,
 }: {
   label: string;
   path: string;
+  hint?: string;
   group?: boolean;
   children: ReactElement<{
     id?: string;
     name?: string;
+    required?: boolean;
     tabIndex?: number;
     'aria-labelledby'?: string;
     'aria-invalid'?: boolean;
@@ -54,7 +57,12 @@ export function FormField({
       {group ? (
         <span id={`${id}-label`}>{label}</span>
       ) : (
-        <label htmlFor={id}>{label}</label>
+        <label
+          className={children.props.required ? 'required-field' : undefined}
+          htmlFor={id}
+        >
+          {label}
+        </label>
       )}
       {cloneElement(children, {
         id,
@@ -62,8 +70,16 @@ export function FormField({
           ? { tabIndex: -1, 'aria-labelledby': `${id}-label` }
           : { name: path }),
         'aria-invalid': errors.length > 0,
-        'aria-describedby': errors.length ? `${id}-error` : undefined,
+        'aria-describedby':
+          [hint && `${id}-hint`, errors.length ? `${id}-error` : undefined]
+            .filter(Boolean)
+            .join(' ') || undefined,
       })}
+      {hint && (
+        <small className="field-hint" id={`${id}-hint`}>
+          {hint}
+        </small>
+      )}
       {errors.length > 0 && (
         <small className="field-error" id={`${id}-error`}>
           {errors.map((error) => error.message).join(' ')}

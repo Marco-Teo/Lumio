@@ -94,6 +94,8 @@ test('closing carousel selects five distinct open contests and supports mobile c
       await edition(contest.id, `edizione-${i}`, -1, i + 1);
       if (i === 0) {
         await edition(contest.id, 'duplicate-contest', -1, 0.5);
+      }
+      if (i < 4) {
         await saveContestCover(
           actor,
           orgId,
@@ -133,16 +135,43 @@ test('closing carousel selects five distinct open contests and supports mobile c
       )
       .toBeGreaterThan(0);
     if (!process.env.CI) {
-      await page.screenshot({
-        path: '.tools/design-preview/carousel-mobile.png',
-        fullPage: true,
-      });
-      await page.setViewportSize({ width: 1440, height: 1000 });
-      await page.screenshot({
-        path: '.tools/design-preview/carousel-desktop.png',
-        fullPage: true,
-      });
+      for (const width of [320, 390, 768, 1024, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.evaluate(() => document.fonts.ready);
+        await expect(page.locator('main img')).toHaveCount(4);
+        for (const image of await page.locator('main img').all()) {
+          await expect(image).toHaveAttribute('alt', /^Copertina di Concorso/);
+          await image.evaluate((img: HTMLImageElement) => img.decode());
+        }
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+        ).toBe(true);
+        await page.screenshot({
+          path: test.info().outputPath(`home-${width}.png`),
+          fullPage: true,
+        });
+      }
       await page.setViewportSize({ width: 390, height: 844 });
+      const cover = carousel.locator('.contest-cover');
+      const initialHeight = (await cover.boundingBox())!.height;
+      const coverRoute = '**/api/contests/*/cover?*';
+      await page.route(coverRoute, (route) => route.fulfill({ status: 404 }));
+      await page.reload();
+      await expect(cover.getByText('Copertina non disponibile')).toBeVisible();
+      expect((await cover.boundingBox())!.height).toBeLessThan(
+        initialHeight / 2,
+      );
+      await expect(
+        carousel.getByRole('link', { name: 'Concorso 0' }),
+      ).toBeVisible();
+      await page.screenshot({
+        path: test.info().outputPath('unavailable.png'),
+        fullPage: true,
+      });
+      await page.unroute(coverRoute);
+      await page.reload();
     }
     await expect(
       carousel.getByRole('heading', { name: 'Concorso 0', exact: true }),
@@ -188,7 +217,7 @@ test('closing carousel selects five distinct open contests and supports mobile c
     await page.reload();
     await expect(carousel.getByRole('button')).toHaveCount(0);
     await expect(
-      carousel.getByRole('link', { name: 'Scopri il concorso' }),
+      carousel.getByRole('link', { name: 'Concorso 0' }),
     ).toHaveAttribute('href', `/editions/${selected[0].editionId}`);
     await page.clock.install({ time: new Date(now) });
     await page.clock.setSystemTime(new Date(now + 2 * 86400000));

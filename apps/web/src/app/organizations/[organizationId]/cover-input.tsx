@@ -51,15 +51,21 @@ export function CoverInput({
           <span>Aggiungi un’immagine che racconti il concorso</span>
         </div>
       )}
-      <input
-        ref={input}
-        id={id}
-        type="file"
-        accept={coverAccept}
-        disabled={busy}
-        aria-describedby={`${id}-help${tooLarge ? ` ${id}-error` : ''}`}
-        onChange={(event) => onChange(event.target.files?.[0] ?? null)}
-      />
+      <div className="cover-file">
+        <span aria-hidden="true">Scegli immagine</span>
+        <input
+          ref={input}
+          id={id}
+          type="file"
+          accept={coverAccept}
+          disabled={busy}
+          aria-describedby={`${id}-help${tooLarge ? ` ${id}-error` : ''}`}
+          onChange={(event) => onChange(event.target.files?.[0] ?? null)}
+        />
+      </div>
+      <small className="field-hint" aria-live="polite">
+        {file?.name ?? 'Nessun file selezionato'}
+      </small>
       {tooLarge && (
         <small id={`${id}-error`} className="field-error">
           L’immagine supera 3 MB. Scegli un file più piccolo.
@@ -70,7 +76,12 @@ export function CoverInput({
           Annulla selezione immagine
         </button>
       ) : existingSrc ? (
-        <button type="button" disabled={busy} onClick={onRemove}>
+        <button
+          className="danger"
+          type="button"
+          disabled={busy}
+          onClick={onRemove}
+        >
           Rimuovi immagine
         </button>
       ) : null}

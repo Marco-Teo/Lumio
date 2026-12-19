@@ -60,16 +60,27 @@ test('jury area uses real grants, private images and removes photographs after r
     await expect(viewer.locator('output')).toHaveText('150%');
     await viewer.getByRole('button', { name: 'Ripristina zoom' }).click();
     await expect(viewer.locator('output')).toHaveText('100%');
-    for (const width of [320, 390, 768, 1280]) {
-      await page.setViewportSize({ width, height: 844 });
+    await expect(viewer.locator('img')).toHaveCSS('object-fit', 'contain');
+    await expect(viewer.locator('img')).toHaveCSS('filter', 'none');
+    for (const width of [320, 390, 568, 768, 844, 1024, 1280, 1440]) {
+      const height = width === 568 ? 320 : width === 844 ? 390 : 844;
+      await page.setViewportSize({ width, height });
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       ).toBe(true);
       expect(
-        await viewer.evaluate((node) => node.scrollWidth <= node.clientWidth),
+        await viewer.evaluate(
+          (node) =>
+            node.scrollWidth <= node.clientWidth &&
+            node.scrollHeight <= node.clientHeight + 1,
+        ),
       ).toBe(true);
+      await expect(viewer.locator('.jury-viewer-bar button')).toHaveCSS(
+        'white-space',
+        'nowrap',
+      );
       await page.screenshot({ path: `test-results/jury-viewer-${width}.png` });
     }
     if (await page.evaluate(() => document.fullscreenEnabled)) {

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import localFont from 'next/font/local';
 import './globals.css';
 import { AppHeader } from './components/app-header';
 import { AppFooter } from './components/app-footer';
@@ -8,6 +9,22 @@ import { authentication } from '../server/auth';
 import { hasPlatformRole } from '../server/platform';
 import { organizationMemberships } from '../server/competitions';
 import { AdminShell } from './components/admin-shell';
+
+const manrope = localFont({
+  src: './fonts/manrope.woff2',
+  variable: '--font-manrope',
+  weight: '200 800',
+  display: 'swap',
+});
+
+const newsreader = localFont({
+  src: './fonts/newsreader.woff2',
+  variable: '--font-newsreader',
+  weight: '200 800',
+  display: 'swap',
+  preload: false,
+  adjustFontFallback: 'Times New Roman',
+});
 
 export const metadata: Metadata = {
   title: 'Lumio',
@@ -30,7 +47,7 @@ export default async function RootLayout({
     : ([false, []] as const);
   const organizations = memberships.map(({ id, name }) => ({ id, name }));
   return (
-    <html lang="it">
+    <html lang="it" className={`${manrope.variable} ${newsreader.variable}`}>
       <body>
         <a className="skip-link" href="#main-content">
           Vai al contenuto

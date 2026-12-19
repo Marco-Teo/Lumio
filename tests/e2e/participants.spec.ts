@@ -135,9 +135,7 @@ test('participant starts an edition registration with independent profile data a
     await page.getByRole('button', { name: 'Salva profilo' }).click();
     await expect(page.getByRole('status')).toContainText('Profilo salvato');
     await page.goto(`/editions/${edition.id}`);
-    await expect(
-      page.getByText(/Dimensione massima: 4\.76837158203125 MiB/),
-    ).toBeVisible();
+    await expect(page.getByText(/Dimensione massima: 5 MB/)).toBeVisible();
     await expect(
       page.getByRole('heading', { name: config.name }),
     ).toBeVisible();
@@ -262,7 +260,7 @@ test('participant starts an edition registration with independent profile data a
     const works = page.getByRole('region', { name: 'Le tue opere' });
     await works.getByText('Regole delle fotografie', { exact: true }).click();
     await expect(
-      works.getByText(/Dimensione massima: 4\.76837158203125 MiB per file/),
+      works.getByText(/Dimensione massima: 5 MB per file/),
     ).toBeVisible();
 
     await works

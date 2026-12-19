@@ -23,7 +23,7 @@ export default async function OrganizationCompetitions({
     if (error instanceof AccessError && error.status === 404) notFound();
     if (error instanceof AccessError && error.status === 403)
       return (
-        <main className="platform">
+        <main className="platform organizer">
           <Link href="/organizations">Le tue organizzazioni</Link>
           <h1>Accesso non disponibile</h1>
           <p>
@@ -36,12 +36,12 @@ export default async function OrganizationCompetitions({
     throw error;
   }
   return (
-    <main className="platform">
+    <main className="platform organizer">
       <div className="page-heading">
         <p className="eyebrow">AREA ORGANIZZATORE</p>
         <h1>{data.organization.name}</h1>
         <p className="page-description">
-          Dai forma ai tuoi concorsi, un’edizione alla volta.
+          Concorsi, edizioni e gestione della giuria.
         </p>
       </div>
       <nav

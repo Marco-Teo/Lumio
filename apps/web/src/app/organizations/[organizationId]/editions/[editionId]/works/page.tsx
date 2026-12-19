@@ -29,7 +29,7 @@ export default async function Page({
     });
     const config = editionSchema.parse(data.revisions[0]?.configuration);
     return (
-      <main className="platform">
+      <main className="platform organizer work-desk">
         <WorkReview
           key={`${organizationId}:${editionId}`}
           organizationId={organizationId}
@@ -47,7 +47,7 @@ export default async function Page({
     if (error instanceof AccessError) {
       if (error.status === 404) notFound();
       return (
-        <main className="platform">
+        <main className="platform organizer work-desk">
           <h1>Accesso non disponibile</h1>
           <p>
             Servono email verificata, MFA e autorizzazione amministrativa per

@@ -38,6 +38,7 @@ export function PhotoViewer({
   useEffect(() => {
     const node = dialog.current!;
     node.showModal();
+    viewport.current?.focus();
     const original = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const content = frame.current!;
@@ -87,6 +88,9 @@ export function PhotoViewer({
       );
     }
   }
+  const screenLabel = isFullscreen
+    ? 'Esci dallo schermo intero'
+    : 'Schermo intero';
   return (
     <dialog
       ref={dialog}
@@ -132,15 +136,21 @@ export function PhotoViewer({
           <div>
             <h2 id="jury-photo-title">Opera {photo.code}</h2>
             <p>
-              {sectionName} · {index + 1} di {photos.length}
+              <span>{sectionName}</span> · {index + 1} di {photos.length}
               {more ? ' caricate' : ''}
             </p>
           </div>
-          <button onClick={close}>Torna alla griglia</button>
+          <button onClick={close} aria-label="Torna alla griglia">
+            <svg aria-hidden="true" viewBox="0 0 20 20">
+              <path d="M2 2h6v6H2zM12 2h6v6h-6zM2 12h6v6H2zM12 12h6v6h-6z" />
+            </svg>
+            Griglia
+          </button>
         </div>
         <div
           className="jury-viewport"
           ref={viewport}
+          aria-describedby="jury-help"
           tabIndex={0}
           aria-label="Fotografia: usa più e meno per lo zoom, frecce per cambiare fotografia senza zoom"
           onPointerDown={(event) => {
@@ -213,7 +223,10 @@ export function PhotoViewer({
         </div>
         <div className="jury-viewer-controls">
           <button disabled={index === 0} onClick={() => navigate(index - 1)}>
-            Precedente
+            <svg aria-hidden="true" viewBox="0 0 20 20">
+              <path d="M13 3l-7 7 7 7" />
+            </svg>
+            <span>Precedente</span>
           </button>
           <button
             disabled={zoom <= 1}
@@ -230,20 +243,44 @@ export function PhotoViewer({
           >
             +
           </button>
-          <button onClick={reset}>Ripristina zoom</button>
-          <button onClick={() => void fullscreen()}>
-            {isFullscreen ? 'Esci dallo schermo intero' : 'Schermo intero'}
+          <button
+            onClick={reset}
+            title="Ripristina zoom"
+            aria-label="Ripristina zoom"
+          >
+            <svg aria-hidden="true" viewBox="0 0 20 20">
+              <path d="M3 3v6h6M3 9a7 7 0 1 1 1 5" />
+            </svg>
+          </button>
+          <button
+            onClick={() => void fullscreen()}
+            aria-label={screenLabel}
+            title={screenLabel}
+          >
+            <svg aria-hidden="true" viewBox="0 0 20 20">
+              <path
+                d={
+                  isFullscreen
+                    ? 'M2 7h5V2M13 2v5h5M18 13h-5v5M7 18v-5H2'
+                    : 'M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5'
+                }
+              />
+            </svg>
+            <span>{screenLabel}</span>
           </button>
           <button
             disabled={index === photos.length - 1}
             onClick={() => navigate(index + 1)}
           >
-            Successiva
+            <span>Successiva</span>
+            <svg aria-hidden="true" viewBox="0 0 20 20">
+              <path d="M7 3l7 7-7 7" />
+            </svg>
           </button>
         </div>
-        <p className="jury-viewer-help">
+        <p id="jury-help" className="jury-viewer-help">
           Trascina per spostare la foto ingrandita. Su touch usa due dita per lo
-          zoom. Escape per uscire. Nessun voto viene registrato.
+          zoom. Usa Esc per uscire.
         </p>
         {fullError && <p role="status">{fullError}</p>}
       </div>

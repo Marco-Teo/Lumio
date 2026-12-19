@@ -51,54 +51,91 @@ export default async function OrganizationRegistrations({
     throw error;
   }
   return (
-    <main className="platform">
+    <main className="platform organizer registration-register">
       <h1>Iscrizioni dell’organizzazione</h1>
       <p>
-        Pagina {page + 1}, fino a 20 iscrizioni. L’ammissione riguarda le
-        singole opere: apri l’edizione per esaminarle.
+        Pagina {page + 1} · {registrations.length}{' '}
+        {registrations.length === 1 ? 'iscrizione' : 'iscrizioni'} in questa
+        pagina. L’ammissione riguarda le singole opere: apri l’edizione per
+        esaminarle.
       </p>
-      <div className="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Partecipante</th>
-              <th>Email</th>
-              <th>Edizione</th>
-              <th>Stato</th>
-            </tr>
-          </thead>
-          <tbody>
-            {registrations.map((registration) => {
-              const snapshot = snapshotProfile(registration.profileSnapshot);
-              return (
-                <tr key={registration.id}>
-                  <td>
-                    {snapshot.profile.firstName} {snapshot.profile.lastName}
-                  </td>
-                  <td>{snapshot.email}</td>
-                  <td>
-                    <Link
-                      href={`/organizations/${organizationId}/editions/${registration.editionId}/works`}
-                    >
-                      {registration.editionName} — Iscrizioni e opere
-                    </Link>
-                  </td>
-                  <td>{registrationStatusLabels[registration.status]}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      {registrations.length === 0 ? (
+        <p className="panel">Nessuna iscrizione in questa pagina.</p>
+      ) : (
+        <div className="table-scroll">
+          <table role="table" aria-label="Iscrizioni per partecipante">
+            <thead>
+              <tr role="row">
+                <th scope="col" role="columnheader">
+                  Partecipante
+                </th>
+                <th scope="col" role="columnheader">
+                  Email
+                </th>
+                <th scope="col" role="columnheader">
+                  Edizione
+                </th>
+                <th scope="col" role="columnheader">
+                  Dati personali
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {registrations.map((registration) => {
+                const snapshot = snapshotProfile(registration.profileSnapshot);
+                return (
+                  <tr role="row" key={registration.id}>
+                    <td role="cell">
+                      <span aria-hidden="true" className="mobile-column">
+                        Partecipante
+                      </span>
+                      <div>
+                        {snapshot.profile.firstName} {snapshot.profile.lastName}
+                      </div>
+                    </td>
+                    <td role="cell">
+                      <span aria-hidden="true" className="mobile-column">
+                        Email
+                      </span>
+                      <div>{snapshot.email}</div>
+                    </td>
+                    <td role="cell">
+                      <span aria-hidden="true" className="mobile-column">
+                        Edizione
+                      </span>
+                      <div>
+                        <Link
+                          href={`/organizations/${organizationId}/editions/${registration.editionId}/works`}
+                        >
+                          {registration.editionName} — Iscrizioni e opere
+                        </Link>
+                      </div>
+                    </td>
+                    <td role="cell">
+                      <span aria-hidden="true" className="mobile-column">
+                        Dati personali
+                      </span>
+                      <div>
+                        {registration.status === 'entries_incomplete'
+                          ? 'Compilati'
+                          : registration.status === 'profile_incomplete'
+                            ? 'Da completare'
+                            : registrationStatusLabels[registration.status]}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
       <nav className="actions" aria-label="Pagine iscrizioni">
         {page > 0 && <Link href={`?page=${page - 1}`}>Precedenti</Link>}
         {registrations.length === 20 && (
           <Link href={`?page=${page + 1}`}>Successive</Link>
         )}
       </nav>
-      {!registrations.length && (
-        <p>Nessuna iscrizione in questa organizzazione.</p>
-      )}
     </main>
   );
 }

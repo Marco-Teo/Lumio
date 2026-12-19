@@ -80,6 +80,18 @@ test('one registration travels from browser upload to receipt, email and jury el
     await page.getByRole('button', { name: 'Continua', exact: true }).click();
     await expect(page).toHaveURL('/');
     await page.goto('/editions');
+    const search = page.getByRole('search');
+    await search.getByRole('searchbox').fill(config.name);
+    await search.getByLabel('Iscrizioni').selectOption('chiuse');
+    await search.getByRole('button', { name: 'Cerca' }).click();
+    await expect(
+      page.getByText('Nessuna edizione corrisponde alla ricerca.', {
+        exact: false,
+      }),
+    ).toBeVisible();
+    await search.getByLabel('Iscrizioni').selectOption('aperte');
+    await search.getByRole('button', { name: 'Cerca' }).click();
+    await expect(page).toHaveURL(/stato=aperte/);
     const catalogCard = page
       .locator('.edition-card')
       .filter({ hasText: config.name });

@@ -102,7 +102,7 @@ test('private preview, rejection confirmation, current notifications and partici
           await work
             .getByRole('alert')
             .evaluate((e) => getComputedStyle(e).color),
-        ).toBe('rgb(255, 181, 168)');
+        ).toBe('rgb(240, 149, 141)');
         await reason.fill('Non pertinente al tema');
         await work
           .getByRole('combobox', { name: 'Esito', exact: true })

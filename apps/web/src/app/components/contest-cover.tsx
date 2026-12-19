@@ -4,9 +4,13 @@ import { useState } from 'react';
 export function ContestCover({
   src,
   className = '',
+  featured = false,
+  alt = '',
 }: {
   src: string | null;
   className?: string;
+  featured?: boolean;
+  alt?: string;
 }) {
   const [failed, setFailed] = useState<string | null>(null);
   return (
@@ -14,12 +18,16 @@ export function ContestCover({
       {src && failed !== src ? (
         <Image
           src={src}
-          alt=""
+          alt={alt}
+          loading={featured ? 'eager' : 'lazy'}
+          fetchPriority={featured ? 'high' : 'auto'}
           width={1200}
           height={800}
           unoptimized
           onError={() => setFailed(src)}
         />
+      ) : featured ? (
+        <div className="cover-placeholder">Copertina non disponibile</div>
       ) : (
         <div className="cover-placeholder" aria-hidden="true">
           <svg viewBox="0 0 160 110" fill="none">

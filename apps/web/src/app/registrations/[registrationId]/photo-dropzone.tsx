@@ -72,15 +72,11 @@ export function PhotoDropzone({
         onFiles(files);
       }}
     >
-      <p aria-hidden="true" className="dropzone-hint">
-        {dragging
-          ? 'Rilascia qui le foto'
-          : multiple
-            ? 'Trascina qui le foto'
-            : 'Trascina qui la foto'}
-      </p>
       <label className="photo-picker">
-        {label}
+        <span>{label}</span>
+        <span aria-hidden="true" className="file-choice">
+          {multiple ? 'Scegli file' : 'Scegli un file'}
+        </span>
         <input
           aria-label={label}
           type="file"
@@ -94,9 +90,12 @@ export function PhotoDropzone({
           }}
         />
       </label>
-      <p className="field-hint">
-        Puoi anche selezionare {multiple ? 'più file insieme' : 'un file'} dal
-        dispositivo.
+      <p aria-hidden="true" className="dropzone-hint">
+        {dragging
+          ? 'Rilascia qui'
+          : multiple
+            ? 'Oppure trascina qui le foto'
+            : 'Oppure trascina qui la foto'}
       </p>
     </div>
   );

@@ -241,19 +241,23 @@ export function JuryArea() {
         Il tuo account
       </Link>
       <h1>Area giuria</h1>
-      <p className="page-description">
-        Le edizioni e le sezioni che hai accettato. La consultazione richiede un
-        incarico attivo, il rilascio delle opere e il periodo di giudizio
-        aperto.
-      </p>
-      <p>
-        <Link href="/account#jury-invitations">
-          Inviti da accettare e sicurezza account
-        </Link>
-      </p>
-      <button type="button" disabled={busy} onClick={() => void load()}>
-        Aggiorna elenco
-      </button>
+      <div className="jury-intro">
+        <div>
+          <p className="page-description">
+            Le edizioni e le sezioni che hai accettato. La consultazione
+            richiede un incarico attivo, il rilascio delle opere e il periodo di
+            giudizio aperto.
+          </p>
+          <p>
+            <Link href="/account#jury-invitations">
+              Inviti da accettare e sicurezza account
+            </Link>
+          </p>
+        </div>
+        <button type="button" disabled={busy} onClick={() => void load()}>
+          Aggiorna elenco
+        </button>
+      </div>
       {notice && (
         <p className="publication-feedback" role="status">
           {notice}
@@ -268,7 +272,7 @@ export function JuryArea() {
       )}
       {!loaded && !error && <p role="status">Caricamento incarichi…</p>}
       {loaded && assignments.length === 0 && !error && (
-        <p>
+        <p className="jury-empty">
           Nessuna sezione attiva assegnata. Un invito scaduto o revocato non
           concede accesso.
         </p>
@@ -276,23 +280,29 @@ export function JuryArea() {
       <div className="jury-assignments">
         {assignments.map((item) => (
           <article key={`${item.editionId}/${item.sectionCode}`}>
-            <h2>{item.editionName}</h2>
-            <h3>{item.sectionName}</h3>
-            <p>{juryStatusLabels[item.status]}</p>
-            <p>{juryStatusDescriptions[item.status]}</p>
-            {item.startsAt && item.endsAt && (
+            <div>
+              <h2>{item.editionName}</h2>
+              <h3>{item.sectionName}</h3>
+            </div>
+            <div>
               <p>
-                Dal{' '}
-                {new Date(item.startsAt).toLocaleString('it-IT', {
-                  timeZone: item.timeZone ?? 'UTC',
-                })}{' '}
-                al{' '}
-                {new Date(item.endsAt).toLocaleString('it-IT', {
-                  timeZone: item.timeZone ?? 'UTC',
-                })}{' '}
-                ({item.timeZone})
+                <strong>{juryStatusLabels[item.status]}</strong>
               </p>
-            )}
+              <p>{juryStatusDescriptions[item.status]}</p>
+              {item.startsAt && item.endsAt && (
+                <p>
+                  Dal{' '}
+                  {new Date(item.startsAt).toLocaleString('it-IT', {
+                    timeZone: item.timeZone ?? 'UTC',
+                  })}{' '}
+                  al{' '}
+                  {new Date(item.endsAt).toLocaleString('it-IT', {
+                    timeZone: item.timeZone ?? 'UTC',
+                  })}{' '}
+                  ({item.timeZone})
+                </p>
+              )}
+            </div>
             {item.status === 'available' && (
               <button disabled={busy} onClick={() => void openSection(item)}>
                 Apri sezione {item.sectionName}
@@ -308,7 +318,9 @@ export function JuryArea() {
             Opere anonime · Nessuna votazione in questa fase. Le fotografie sono
             mostrate interamente, senza ritaglio.
           </p>
-          {photos.length === 0 && <p>Nessuna opera in questa sezione.</p>}
+          {photos.length === 0 && (
+            <p className="jury-empty">Nessuna opera in questa sezione.</p>
+          )}
           <div className="jury-grid">
             {photos.slice(offset, offset + 6).map((photo, index) => (
               <button
@@ -330,8 +342,8 @@ export function JuryArea() {
                     thumbnail
                   />
                 )}
-                <span>Opera {photo.code}</span>
                 <span>Fotografia {photo.position}</span>
+                <span>Opera {photo.code}</span>
               </button>
             ))}
           </div>

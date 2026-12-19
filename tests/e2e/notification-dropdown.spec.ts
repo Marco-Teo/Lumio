@@ -105,6 +105,14 @@ test('notification dropdown keeps read outcomes, finds later pages and follows s
         await page.keyboard.press('Escape');
         await expect(dropdown).not.toBeVisible();
         await expect(bell).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(dropdown).toBeFocused();
+        const account = page
+          .getByRole('banner')
+          .getByRole('link', { name: 'Account', exact: true });
+        await account.focus();
+        await expect(dropdown).not.toBeVisible();
+        await expect(account).toBeFocused();
       }
       await bell.click();
       await page.setViewportSize({ width: 320, height: 900 });

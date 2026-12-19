@@ -1,7 +1,8 @@
 'use client';
 import { useCallback, useEffect, useState, useRef } from 'react';
 import Image from 'next/image';
-import { effectivePhotoBytes, photoSizeLabel } from '@lumio/media/limits';
+import { displayPhotoLimit } from '../../../lib/display-photo-limit';
+import { effectivePhotoBytes } from '@lumio/media/limits';
 import type { EditionConfiguration } from '../../../lib/competitions';
 import type { listEntries } from '../../../server/entries';
 import { batchPositions } from '../../../lib/photo-batch';
@@ -175,7 +176,9 @@ export function EntriesEditor({
     uploadIds.current.set(identity, uploadId);
     const limit = effectivePhotoBytes(configuration.imageRules.maxBytes);
     if (file.size > limit) {
-      throw new Error(`Il file supera il limite di ${photoSizeLabel(limit)}.`);
+      throw new Error(
+        `Il file supera il limite di ${displayPhotoLimit(limit)}.`,
+      );
     }
     await new Promise<void>((resolve, reject) => {
       const xhr = new XMLHttpRequest();
@@ -431,12 +434,15 @@ export function EntriesEditor({
     );
   }
   return (
-    <section className="participant-entries" aria-label="Le tue opere">
+    <section
+      className="participant-entries"
+      aria-busy={busy}
+      aria-label="Le tue opere"
+    >
       <h2 id="entries-title">Le tue opere</h2>
       <p>
-        Scegli la sezione, poi trascina le foto negli spazi qui sotto oppure
-        selezionale dal dispositivo. Puoi assegnare un titolo a ogni foto o
-        scegliere un nome comune e numerarle.
+        Scegli la sezione. Puoi usare titoli individuali oppure un nome comune
+        con numerazione.
       </p>
       <p className="field-hint">
         Nelle sezioni a foto singola ogni immagine è un’opera separata. Un
@@ -465,7 +471,7 @@ export function EntriesEditor({
             <p>
               Formati: {configuration.imageRules.formats.join(', ')}. Dimensione
               massima:{' '}
-              {photoSizeLabel(
+              {displayPhotoLimit(
                 effectivePhotoBytes(configuration.imageRules.maxBytes),
               )}{' '}
               per file; massimo 40 megapixel e una sola pagina/fotogramma.
@@ -543,8 +549,8 @@ export function EntriesEditor({
           <div className="bulk-photo-picker">
             <h3>Carica più fotografie</h3>
             <p>
-              Aggiungi le foto, scegli come chiamarle e conferma il caricamento.
-              Ogni foto diventerà un’opera distinta nella sezione selezionata.
+              Ogni foto diventa un’opera distinta nella sezione scelta dopo la
+              conferma.
             </p>
             <PhotoDropzone
               label="Seleziona più fotografie"
@@ -647,7 +653,7 @@ export function EntriesEditor({
                 )}
                 <button
                   type="button"
-                  className="icon-button"
+                  className="icon-button danger"
                   title="Rimuovi dalla selezione"
                   aria-label={`Rimuovi dalla selezione ${item.file.name}`}
                   disabled={busy}
@@ -743,7 +749,7 @@ export function EntriesEditor({
           )}
           <p className="field-hint">
             “Originale salvato” conferma il trasferimento. La conformità viene
-            controllata dal worker nelle opere qui sotto.
+            verificata automaticamente nelle opere qui sotto.
           </p>
         </section>
       )}
@@ -795,12 +801,16 @@ export function EntriesEditor({
                   <h3>{entry.title}</h3>
                 </div>
                 <div className="entry-tools">
-                  <span className="badge badge-sage">
+                  <span
+                    className={
+                      complete ? 'badge badge-sage' : 'badge badge-neutral'
+                    }
+                  >
                     {complete ? 'Tecnica: superata' : 'Tecnica: da verificare'}
                   </span>
                   {editable && (
                     <button
-                      className="icon-button"
+                      className="icon-button danger"
                       type="button"
                       disabled={busy}
                       title="Rimuovi opera e tutte le foto"
@@ -880,12 +890,10 @@ export function EntriesEditor({
                   return (
                     <div className="photo-card" key={photo.id}>
                       {status === 'ready' && (
-                        <Image
-                          unoptimized
+                        <WorkPreview
+                          key={revision.id}
                           src={url}
                           alt={`Fotografia ${photo.position} dell’opera ${entry.title}`}
-                          width={600}
-                          height={450}
                         />
                       )}
                       <h4>
@@ -897,7 +905,7 @@ export function EntriesEditor({
                         Fotografia {photo.position} · Revisione{' '}
                         {revision.number}
                       </p>
-                      <p>
+                      <p data-processing={status}>
                         {status === 'pending'
                           ? 'Elaborazione in corso…'
                           : status === 'ready'
@@ -919,6 +927,7 @@ export function EntriesEditor({
                             `Sostituisci fotografia ${photo.position}`,
                           )}
                           <button
+                            className="danger"
                             type="button"
                             disabled={busy}
                             onClick={() => {
@@ -1010,9 +1019,8 @@ export function EntriesEditor({
               </div>
               {!entry.photos.length && (
                 <p className="field-hint">
-                  Quest’opera non contiene foto. Trascinale qui sotto per
-                  aggiungerle, oppure usa il cestino accanto al titolo per
-                  rimuovere l’intera opera.
+                  Nessuna foto. Per rimuovere l’opera usa il cestino accanto al
+                  titolo.
                 </p>
               )}
               {editable &&
@@ -1027,9 +1035,8 @@ export function EntriesEditor({
                 )}
               {complete && (
                 <p>
-                  Le fotografie di questa opera rispettano i controlli
-                  automatici. L’iscrizione resta una bozza; pagamento e conferma
-                  definitiva saranno disponibili nei prossimi passaggi.
+                  Controlli tecnici superati. L’ammissione e l’invio si
+                  verificano separatamente.
                 </p>
               )}
             </article>
@@ -1037,5 +1044,23 @@ export function EntriesEditor({
         })}
       </div>
     </section>
+  );
+}
+
+function WorkPreview({ src, alt }: { src: string; alt: string }) {
+  const [failed, setFailed] = useState(false);
+  return failed ? (
+    <p role="status">
+      Anteprima non disponibile. Ricarica la pagina per riprovare.
+    </p>
+  ) : (
+    <Image
+      unoptimized
+      src={src}
+      alt={alt}
+      width={600}
+      height={450}
+      onError={() => setFailed(true)}
+    />
   );
 }

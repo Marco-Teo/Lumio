@@ -151,7 +151,10 @@ export function AuthForm({
           </label>
         </>
       )}
-      <button disabled={pending || resetUnavailable || resetComplete}>
+      <button
+        aria-busy={pending}
+        disabled={pending || resetUnavailable || resetComplete}
+      >
         {pending ? 'Attendi…' : 'Continua'}
       </button>
       {mode === 'login' && (
