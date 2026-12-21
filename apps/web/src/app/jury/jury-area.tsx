@@ -1,4 +1,5 @@
 'use client';
+import { AnonymousCode } from './anonymous-code';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -13,6 +14,7 @@ import {
 } from '../../lib/jury-area';
 import { PrivateImage } from './private-image';
 import { PhotoViewer } from './photo-viewer';
+import type { CurrentVote } from '../../lib/jury-vote-client';
 
 class JuryRequestError extends Error {
   constructor(readonly status: number) {
@@ -36,6 +38,16 @@ export function JuryArea() {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [observedVotes, setObservedVotes] = useState<
+    Record<string, CurrentVote['state']>
+  >({});
+  const voteRisk = useRef(false);
+  const riskChanged = useCallback((risk: boolean) => {
+    voteRisk.current = risk;
+  }, []);
+  const observed = useCallback((value: CurrentVote) => {
+    setObservedVotes((old) => ({ ...old, [value.code]: value.state }));
+  }, []);
   const generation = useRef(0);
   const discoveryRequest = useRef<AbortController | null>(null);
   const listingRequest = useRef<AbortController | null>(null);
@@ -43,6 +55,10 @@ export function JuryArea() {
   selectedRef.current = selected;
   const returnFocus = useRef<HTMLButtonElement | null>(null);
   const deny = useCallback((message: string) => {
+    if (voteRisk.current)
+      message +=
+        ' Una modifica non confermata è stata rimossa dalla vista: non considerarla salvata.';
+    setObservedVotes({});
     generation.current++;
     discoveryRequest.current?.abort();
     listingRequest.current?.abort();
@@ -73,6 +89,11 @@ export function JuryArea() {
       setView(null);
       setBusy(false);
       if (hadPhotos) setNotice(message);
+      if (voteRisk.current)
+        setNotice(
+          `${message} Una modifica non confermata è stata rimossa dalla vista: non considerarla salvata.`,
+        );
+      setObservedVotes({});
     },
     [],
   );
@@ -193,6 +214,7 @@ export function JuryArea() {
     setError('');
     setNotice('');
     if (!after) {
+      setObservedVotes({});
       selectedRef.current = null;
       setView(null);
       setWorks([]);
@@ -315,8 +337,13 @@ export function JuryArea() {
         <section aria-label={`Fotografie ${selected.sectionName}`}>
           <h2>{selected.sectionName}</h2>
           <p>
-            Opere anonime · Nessuna votazione in questa fase. Le fotografie sono
-            mostrate interamente, senza ritaglio.
+            Opere anonime, mostrate interamente senza ritaglio. La valutazione,
+            quando attivata, riguarda l’intera opera, anche per i portfolio.
+          </p>
+          <p className="jury-vote-grid-note">
+            Gli indicatori personali riportano solo l’ultima lettura delle opere
+            aperte in questa sessione, non la completezza ufficiale della
+            giuria.
           </p>
           {photos.length === 0 && (
             <p className="jury-empty">Nessuna opera in questa sezione.</p>
@@ -343,7 +370,18 @@ export function JuryArea() {
                   />
                 )}
                 <span>Fotografia {photo.position}</span>
-                <span>Opera {photo.code}</span>
+                <span>
+                  Opera <AnonymousCode code={photo.code} />
+                </span>
+                {observedVotes[photo.code] && (
+                  <span className="jury-vote-indicator">
+                    {observedVotes[photo.code] === 'scored'
+                      ? 'Valutata'
+                      : observedVotes[photo.code] === 'abstained'
+                        ? 'Astensione'
+                        : 'Non valutata'}
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -379,6 +417,8 @@ export function JuryArea() {
               more={!!cursor}
               close={closeViewer}
               denied={deny}
+              observed={observed}
+              riskChanged={riskChanged}
             />
           )}
         </section>

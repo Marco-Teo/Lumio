@@ -33,6 +33,9 @@ model User {
   admissionNotifications AdmissionNotification[]
   admissionEmailBatches AdmissionEmailBatch[]
   admissionEmailPreference AdmissionEmailPreference?
+  juryVotingRulesConfirmed JuryVotingRules[] @relation("VotingConfirmer")
+  juryVotingRulesActivated JuryVotingRules[] @relation("VotingActivator")
+  juryVotes JuryVote[]
 
   @@map("user")
 }
@@ -483,6 +486,7 @@ model RegistrationEvent {
 }
 
 model JuryAssignment {
+  voteCommands JuryVoteCommand[]
   id String @id @default(uuid())
   organizationId String
   editionId String
@@ -498,11 +502,13 @@ model JuryAssignment {
   juror User @relation("JuryJuror", fields: [jurorUserId], references: [id], onDelete: Restrict)
   creator User @relation("JuryCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
   @@index([jurorUserId, editionId], map: "jury_assignment_juror")
+  @@unique([organizationId, editionId, jurorUserId, id], map: "jury_vote_assignment_context")
   // Active-only uniqueness is maintained by the partial SQL index.
   @@map("jury_assignment")
 }
 
 model JuryRelease {
+  votingRules JuryVotingRules?
   access JuryReleaseAccess?
   id String @id @default(uuid())
   organizationId String
@@ -545,6 +551,7 @@ model JuryReleaseAccess {
 }
 
 model JuryReleaseWork {
+  votes JuryVote[]
   releaseId String
   organizationId String
   editionId String
@@ -559,6 +566,7 @@ model JuryReleaseWork {
   photos JuryReleasePhoto[]
   @@id([releaseId, entryId])
   @@unique([releaseId, anonymousCode])
+  @@unique([organizationId, releaseId, entryId], map: "jury_work_vote_target")
   @@unique([organizationId, registrationId, releaseId, entryId])
   @@map("jury_release_work")
 }
@@ -653,4 +661,79 @@ model JuryCalendar {
   edition Edition @relation(fields: [organizationId, editionId], references: [organizationId, id], onDelete: Restrict)
   @@unique([organizationId, editionId])
   @@map("jury_calendar")
+}
+
+// B3.1: SQL capabilities only; checks, grants and immutable journals live in SQL.
+model JuryVotingRules {
+  id String @id @default(dbgenerated("gen_random_uuid()::text"))
+  organizationId String
+  editionId String
+  releaseId String @unique
+  contract String
+  confirmedByUserId String
+  confirmedAt DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  activatedByUserId String?
+  activatedAt DateTime? @db.Timestamptz(6)
+  release JuryRelease @relation(fields: [organizationId, editionId, releaseId], references: [organizationId, editionId, id], onDelete: Restrict)
+  confirmer User @relation("VotingConfirmer", fields: [confirmedByUserId], references: [id], onDelete: Restrict)
+  activator User? @relation("VotingActivator", fields: [activatedByUserId], references: [id], onDelete: Restrict)
+  votes JuryVote[]
+  @@unique([organizationId, editionId, releaseId])
+  @@unique([organizationId, editionId, releaseId, id])
+  @@map("jury_voting_rules")
+}
+
+model JuryVote {
+  id String @id @default(dbgenerated("gen_random_uuid()::text"))
+  organizationId String
+  editionId String
+  releaseId String
+  entryId String
+  jurorUserId String
+  rulesId String
+  state String @default("unrated")
+  score Int?
+  version Int @default(0)
+  updatedAt DateTime? @db.Timestamptz(6)
+  rules JuryVotingRules @relation(fields: [organizationId, editionId, releaseId, rulesId], references: [organizationId, editionId, releaseId, id], onDelete: Restrict)
+  work JuryReleaseWork @relation(fields: [organizationId, releaseId, entryId], references: [organizationId, releaseId, entryId], onDelete: Restrict)
+  juror User @relation(fields: [jurorUserId], references: [id], onDelete: Restrict)
+  commands JuryVoteCommand[]
+  @@unique([releaseId, entryId, jurorUserId])
+  @@unique([organizationId, id])
+  @@index([jurorUserId, releaseId], map: "jury_vote_own")
+  @@map("jury_vote")
+}
+
+model JuryVoteCommand {
+  id String
+  jurorUserId String
+  organizationId String
+  editionId String
+  voteId String
+  assignmentId String
+  assignmentVersion Int
+  request Json
+  result Json
+  createdAt DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  vote JuryVote @relation(fields: [organizationId, voteId], references: [organizationId, id], onDelete: Restrict)
+  assignment JuryAssignment @relation(fields: [organizationId, editionId, jurorUserId, assignmentId], references: [organizationId, editionId, jurorUserId, id], onDelete: Restrict)
+  event JuryVoteEvent?
+  @@id([jurorUserId, id])
+  @@unique([organizationId, jurorUserId, id])
+  @@index([organizationId, voteId, createdAt], map: "jury_vote_command_history")
+  @@map("jury_vote_command")
+}
+
+model JuryVoteEvent {
+  organizationId String
+  jurorUserId String
+  commandId String
+  before Json
+  after Json
+  createdAt DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  command JuryVoteCommand @relation(fields: [organizationId, jurorUserId, commandId], references: [organizationId, jurorUserId, id], onDelete: Restrict)
+  @@id([jurorUserId, commandId])
+  @@unique([organizationId, jurorUserId, commandId])
+  @@map("jury_vote_event")
 }

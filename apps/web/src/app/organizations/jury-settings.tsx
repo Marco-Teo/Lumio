@@ -8,6 +8,7 @@ import {
   type FormEvent,
 } from 'react';
 import { juryInvitationLabel } from '../../lib/jury-area';
+import { VotingSettings } from './voting-settings';
 import {
   calendarInstant,
   zonedCalendarInput,
@@ -279,7 +280,8 @@ export function JurySettings({
         Calendario operativo separato dalla configurazione pubblicata. Gli
         inviti si amministrano qui, per questa edizione e le sue sezioni. I
         giurati consultano le opere nell’Area giuria dopo il rilascio e durante
-        la finestra prevista. Il motore di voto non è ancora disponibile.
+        la finestra prevista. Conferma e attivazione del voto sono operazioni
+        distinte.
       </p>
       {data?.preparation && (
         <section aria-label="Preparazione privata delle copie giuria">
@@ -397,7 +399,8 @@ export function JurySettings({
           <legend>Date delle votazioni</legend>
           <p className="field-hint">
             Queste date delimitano la consultazione delle opere rilasciate alla
-            giuria. La registrazione dei voti non è ancora disponibile.
+            giuria. Per registrare i voti servono anche regole confermate e
+            attivazione esplicita, oltre ai requisiti di accesso del giurato.
           </p>
           <label>
             Fuso orario IANA
@@ -643,6 +646,7 @@ export function JurySettings({
             </button>
           </div>
         ))}
+      {data && <VotingSettings key={base} base={base} refreshToken={data} />}
       {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
     </section>

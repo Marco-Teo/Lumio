@@ -5,13 +5,16 @@ import { AccessError } from '../authorization';
 import { CompetitionError } from './index';
 import { competitionFormIssues } from '../../lib/competition-errors';
 
-export async function competitionRequest(request: Request) {
+export function assertCompetitionOrigin(request: Request) {
   if (
     request.method !== 'GET' &&
     request.method !== 'HEAD' &&
     request.headers.get('origin') !== new URL(process.env.APP_URL ?? '').origin
   )
     throw new AccessError(403);
+}
+export async function competitionRequest(request: Request) {
+  assertCompetitionOrigin(request);
   const session = await authentication().api.getSession({
     headers: request.headers,
   });

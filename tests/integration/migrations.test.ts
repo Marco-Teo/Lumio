@@ -2,7 +2,8 @@ import '../../scripts/testing/preflight';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Client } from 'pg';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 
@@ -188,6 +189,67 @@ test('migrations apply from empty database with separate runtime role', async ()
       assert.equal(row.relforcerowsecurity, true);
       assert.equal(row.app_write, false);
       assert.equal(row.worker_access, false);
+    }
+    const votingFunctions =
+      await schemaOwner.query(`SELECT p.proname,pg_get_userbyid(p.proowner) AS owner,p.prosecdef,p.proconfig,
+      has_function_privilege('lumio_app',p.oid,'EXECUTE') AS app,
+      has_function_privilege('lumio_worker',p.oid,'EXECUTE') AS worker,
+      EXISTS(SELECT 1 FROM aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a WHERE a.grantee=0 AND a.privilege_type='EXECUTE') AS public
+      FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public'
+      AND p.proname IN ('jury_voting_admin_lock','jury_voting_confirm','jury_voting_activate','jury_vote_context','jury_vote_read','jury_vote_write')`);
+    assert.equal(votingFunctions.rows.length, 6);
+    for (const row of votingFunctions.rows) {
+      assert.equal(row.owner, 'lumio_migrator');
+      assert.equal(row.prosecdef, true);
+      assert.deepEqual(row.proconfig, [
+        'search_path=pg_catalog, public, pg_temp',
+      ]);
+      assert.equal(
+        row.app,
+        !['jury_voting_admin_lock', 'jury_vote_context'].includes(row.proname),
+      );
+      assert.equal(row.worker, false);
+      assert.equal(row.public, false);
+    }
+    const votingTables =
+      await schemaOwner.query(`SELECT c.relrowsecurity,c.relforcerowsecurity,
+      has_table_privilege('lumio_app',c.oid,'SELECT,INSERT,UPDATE,DELETE') AS app,
+      has_table_privilege('lumio_worker',c.oid,'SELECT,INSERT,UPDATE,DELETE') AS worker
+      FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public'
+      AND c.relname IN ('jury_voting_rules','jury_vote','jury_vote_command','jury_vote_event')`);
+    assert.equal(votingTables.rows.length, 4);
+    for (const row of votingTables.rows) {
+      assert.equal(row.relrowsecurity, true);
+      assert.equal(row.relforcerowsecurity, true);
+      assert.equal(row.app, false);
+      assert.equal(row.worker, false);
+    }
+    assert.equal(
+      (
+        await schemaOwner.query(
+          'SELECT count(*)::int AS n FROM jury_voting_rules',
+        )
+      ).rows[0].n,
+      0,
+    );
+    const history = await schemaOwner.query(
+      'SELECT migration_name,checksum,finished_at,rolled_back_at FROM _prisma_migrations',
+    );
+    const migrationRoot = resolve('packages/database/prisma/migrations');
+    const migrationNames = readdirSync(migrationRoot).filter((n) =>
+      /^\d{12}_/.test(n),
+    );
+    assert.equal(history.rows.length, migrationNames.length);
+    for (const name of migrationNames) {
+      const applied = history.rows.find((r) => r.migration_name === name);
+      assert.ok(applied?.finished_at);
+      assert.equal(applied.rolled_back_at, null);
+      assert.equal(
+        applied.checksum,
+        createHash('sha256')
+          .update(readFileSync(resolve(migrationRoot, name, 'migration.sql')))
+          .digest('hex'),
+      );
     }
     const runtime = new Client({ connectionString: runtimeUrl.toString() });
     await runtime.connect();

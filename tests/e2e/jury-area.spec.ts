@@ -54,7 +54,7 @@ test('jury area uses real grants, private images and removes photographs after r
     await page.getByRole('button', { name: /Apri opera/ }).click();
     const viewer = page.getByRole('dialog');
     await expect(viewer).toBeVisible();
-    await expect(viewer.getByText(/1 di 1/)).toBeVisible();
+    await expect(viewer.getByText(/Sequenza fotografie: 1 di 1/)).toBeVisible();
     await expect(viewer.locator('img')).toHaveAttribute('src', /^blob:/);
     await viewer.getByRole('button', { name: 'Aumenta zoom' }).click();
     await expect(viewer.locator('output')).toHaveText('150%');
@@ -107,8 +107,14 @@ test('jury area uses real grants, private images and removes photographs after r
       assignmentId: f.assignment.id,
       version: 1,
     });
+    // Image revalidation and discovery can both detect revocation first.
+    // Prove the authoritative refusal as well as either precise denial message.
+    const revokedWorks = await page.request.get(
+      `/api/jury/editions/${f.edition.id}/sections/S/works`,
+    );
+    expect(revokedWorks.status()).toBe(404);
     await expect(page.getByRole('main').getByRole('alert')).toContainText(
-      'non più autorizzato',
+      /non più autorizzato|incarico non è più attivo/,
       {
         timeout: 20000,
       },
@@ -158,6 +164,19 @@ test('viewer keyboard, touch gestures and incremental gallery work without stori
       code: randomUUID(),
       photos: [{ assetId: randomUUID(), position: 1 }],
     }));
+    // This test supplies an illustrative listing, not a released voting manifest.
+    // Model its inactive voting API as well; real authorization is tested separately.
+    await page.route('**/sections/S/works/*/vote', (route) =>
+      route.fulfill({
+        status: 404,
+        json: {
+          code: 'VOTING_UNAVAILABLE',
+          message: 'Votazione non attivata',
+          requestId: randomUUID(),
+          outcome: 'not-applied',
+        },
+      }),
+    );
     await page.route('**/sections/S/works', (route) =>
       route.fulfill({
         json: { items: works.slice(0, 6), next: works[5].code },
@@ -444,6 +463,14 @@ test('calendar expiry clears an open viewer and pagehide cancels obsolete listin
   const f = await juryAccessFixture();
   const releases: (() => void)[] = [];
   try {
+    // The viewer also reads the real voting endpoint. A mocked available
+    // gallery must not contradict its actual grant or frozen work identity.
+    await releaseJuryImages(f.admin, f.org, f.edition.id, {
+      editionVersion: 1,
+    });
+    const work = await f.owner.juryReleaseWork.findFirstOrThrow({
+      where: { releaseId: f.frozen.id, sectionCode: 'S' },
+    });
     await context.addCookies(
       f.verifiedCookie.split('; ').map((pair) => {
         const at = pair.indexOf('=');
@@ -473,7 +500,10 @@ test('calendar expiry clears an open viewer and pagehide cancels obsolete listin
     );
     const result = {
       items: [
-        { code: randomUUID(), photos: [{ position: 1, assetId: f.image.id }] },
+        {
+          code: work.anonymousCode,
+          photos: [{ position: 1, assetId: f.image.id }],
+        },
       ],
       next: null,
     };

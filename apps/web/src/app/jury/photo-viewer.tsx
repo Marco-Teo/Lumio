@@ -1,7 +1,10 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { boundZoom } from '../../lib/jury-area';
 import { PrivateImage } from './private-image';
+import { VotePanel } from './vote-panel';
+import { AnonymousCode } from './anonymous-code';
+import type { CurrentVote } from '../../lib/jury-vote-client';
 
 export type GalleryPhoto = { code: string; assetId: string; position: number };
 export function PhotoViewer({
@@ -14,6 +17,8 @@ export function PhotoViewer({
   more,
   close,
   denied,
+  observed,
+  riskChanged,
 }: {
   photos: GalleryPhoto[];
   index: number;
@@ -24,6 +29,8 @@ export function PhotoViewer({
   more: boolean;
   close: () => void;
   denied: (message: string) => void;
+  observed: (value: CurrentVote) => void;
+  riskChanged: (risk: boolean) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const frame = useRef<HTMLDivElement>(null);
@@ -35,6 +42,14 @@ export function PhotoViewer({
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef({ distance: 0, zoom: 1 });
   const photo = photos[index];
+  const portfolio = photos.filter((item) => item.code === photo.code);
+  const leave = useRef<() => boolean>(() => true);
+  const guard = useCallback((fn: () => boolean) => {
+    leave.current = fn;
+  }, []);
+  function requestClose() {
+    if (leave.current()) close();
+  }
   useEffect(() => {
     const node = dialog.current!;
     node.showModal();
@@ -59,6 +74,7 @@ export function PhotoViewer({
     pointers.current.clear();
   }
   function navigate(to: number) {
+    if (photos[to].code !== photo.code && !leave.current()) return;
     reset();
     next(to);
   }
@@ -99,7 +115,7 @@ export function PhotoViewer({
       onCancel={(event) => {
         event.preventDefault();
         if (document.fullscreenElement) void fullscreen();
-        else close();
+        else requestClose();
       }}
       onKeyDown={(event) => {
         if (
@@ -134,13 +150,22 @@ export function PhotoViewer({
       <div ref={frame} className="jury-viewer-frame">
         <div className="jury-viewer-bar">
           <div>
-            <h2 id="jury-photo-title">Opera {photo.code}</h2>
+            <h2 id="jury-photo-title">
+              Opera <AnonymousCode code={photo.code} />
+            </h2>
             <p>
-              <span>{sectionName}</span> · {index + 1} di {photos.length}
+              <span>{sectionName}</span> · Sequenza fotografie: {index + 1} di{' '}
+              {photos.length}
               {more ? ' caricate' : ''}
             </p>
+            <p>
+              Nel portfolio: fotografia{' '}
+              {portfolio.findIndex((item) => item.assetId === photo.assetId) +
+                1}{' '}
+              di {portfolio.length}.
+            </p>
           </div>
-          <button onClick={close} aria-label="Torna alla griglia">
+          <button onClick={requestClose} aria-label="Torna alla griglia">
             <svg aria-hidden="true" viewBox="0 0 20 20">
               <path d="M2 2h6v6H2zM12 2h6v6h-6zM2 12h6v6H2zM12 12h6v6h-6z" />
             </svg>
@@ -278,6 +303,17 @@ export function PhotoViewer({
             </svg>
           </button>
         </div>
+        <VotePanel
+          key={photo.code}
+          edition={edition}
+          section={section}
+          code={photo.code}
+          photoCount={photos.filter((p) => p.code === photo.code).length}
+          denied={denied}
+          observed={observed}
+          guard={guard}
+          riskChanged={riskChanged}
+        />
         <p id="jury-help" className="jury-viewer-help">
           Trascina per spostare la foto ingrandita. Su touch usa due dita per lo
           zoom. Usa Esc per uscire.

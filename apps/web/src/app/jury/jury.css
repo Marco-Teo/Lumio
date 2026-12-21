@@ -269,6 +269,110 @@
   margin: 0 12px 10px;
   color: var(--muted);
 }
+.jury-vote-panel {
+  flex: none;
+  padding: 8px 16px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  font-size: 0.875rem;
+}
+.jury-viewer .jury-vote-panel {
+  margin: 0;
+}
+.jury-viewer .jury-vote-panel p {
+  margin: 0;
+}
+.jury-vote-panel [role='status']:not(:empty) {
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  font-size: inherit;
+}
+.jury-vote-caption,
+.jury-vote-controls,
+.jury-vote-actions,
+.jury-vote-scores,
+.jury-vote-confirm,
+.jury-vote-recovery {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.jury-vote-caption {
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+.jury-vote-panel p {
+  margin: 0;
+  line-height: 1.4;
+}
+.jury-vote-caption p:first-child {
+  font-weight: 600;
+}
+.jury-vote-caption p:last-child,
+.jury-vote-grid-note {
+  color: var(--secondary);
+}
+.jury-vote-controls {
+  margin-top: 8px;
+  gap: 8px 16px;
+}
+.jury-vote-scores {
+  flex-wrap: nowrap;
+}
+.jury-viewer .jury-vote-scores button {
+  border: 1px solid var(--control);
+  font-variant-numeric: tabular-nums;
+}
+.jury-viewer .jury-vote-panel button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--canvas);
+}
+.jury-vote-recovery {
+  justify-content: end;
+}
+.jury-vote-recovery:empty {
+  display: none;
+}
+.jury-anonymous-code {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.025em;
+  overflow-wrap: anywhere;
+}
+.jury-anonymous-code > span {
+  white-space: nowrap;
+}
+.jury-vote-message,
+.jury-vote-confirm {
+  margin-top: 8px !important;
+}
+.jury-vote-grid-note {
+  font-size: 0.875rem;
+}
+.jury-vote-indicator {
+  color: var(--ink);
+}
+@media (max-width: 699px) {
+  .jury-vote-panel {
+    padding: 8px;
+  }
+  .jury-vote-caption {
+    display: block;
+  }
+  .jury-vote-caption p:last-child {
+    font-size: 0.8rem;
+  }
+  .jury-vote-recovery {
+    justify-content: start;
+  }
+  .jury-vote-recovery > button:only-child {
+    min-height: 44px;
+    padding-block: 4px;
+  }
+}
 @media (max-width: 800px), (max-height: 500px) {
   .jury-viewer-controls button span,
   .jury-viewer-help {

@@ -1,5 +1,6 @@
 import '../../scripts/testing/preflight';
 import { randomUUID, createHash } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
 import { readFile, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { createDatabase } from '@lumio/database';
@@ -52,11 +53,13 @@ export async function juryAccessFixture({
   processImages = true,
   participantSession = false,
   photosPerWork = 1,
+  votingMethod,
   beforeFreeze,
 }: {
   processImages?: boolean;
   participantSession?: boolean;
   photosPerWork?: number;
+  votingMethod?: '1-5' | '1-10';
   beforeFreeze?: (context: {
     owner: PrismaClient;
     org: string;
@@ -207,6 +210,7 @@ export async function juryAccessFixture({
     const foundation = emptyEdition('Jury access', 'access', '2026');
     const config = {
       ...foundation,
+      votingMethod: votingMethod ?? foundation.votingMethod,
       imageRules: { ...foundation.imageRules, formats: ['png' as const] },
       description: 'Synthetic',
       opensAt: at(-3),
@@ -371,7 +375,28 @@ export async function juryAccessFixture({
       for (const image of images)
         await processJuryImage(worker, { id: image.id, generation: 1 });
     };
-    if (processImages) await processCopies();
+    if (processImages) {
+      await processCopies();
+      // A real E2E worker can own the render claim: processJuryImage then
+      // returns without doing that render itself. Observe durable completion
+      // before returning a fixture that promises usable private images.
+      const deadline = Date.now() + 10000;
+      while (true) {
+        const unfinished = await owner.juryImage.findMany({
+          where: { organizationId: org, status: { not: 'ready' } },
+          select: { status: true },
+        });
+        if (!unfinished.length) break;
+        if (
+          unfinished.some((image) => image.status === 'failed') ||
+          Date.now() >= deadline
+        )
+          throw new Error(
+            `Jury fixture images not ready: ${unfinished.map((image) => image.status).join(',')}`,
+          );
+        await delay(20);
+      }
+    }
     const sectionWork = await owner.juryReleaseWork.findFirstOrThrow({
       where: { releaseId: frozen.id, sectionCode: 'S' },
       include: { photos: true },

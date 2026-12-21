@@ -19,6 +19,10 @@ import { releaseJuryImages } from '../../../../../../../server/jury/access';
 import { authentication } from '../../../../../../../server/auth';
 import { AccessError } from '../../../../../../../server/authorization';
 import { reviewCandidates } from '../../../../../../../server/admissions';
+import {
+  votingOverview,
+  changeVoting,
+} from '../../../../../../../server/jury/voting-administration';
 type Context = {
   params: Promise<{ organizationId: string; editionId: string }>;
 };
@@ -27,6 +31,19 @@ export async function GET(request: Request, { params }: Context) {
     const actor = await competitionRequest(request);
     const { organizationId, editionId } = await params;
     const url = new URL(request.url);
+    if (url.searchParams.get('operation') === 'voting') {
+      const active = await authentication().api.getSession({
+        headers: request.headers,
+      });
+      if (!active || active.user.id !== actor.id) throw new AccessError(401);
+      return json(
+        await votingOverview(
+          { ...actor, sessionId: active.session.id },
+          organizationId,
+          editionId,
+        ),
+      );
+    }
     if (url.searchParams.get('operation') === 'candidates')
       return json(
         await reviewCandidates(
@@ -59,11 +76,31 @@ export async function POST(request: Request, { params }: Context) {
           'prepareImages',
           'releaseImages',
           'freezeSelection',
+          'confirmVoting',
+          'activateVoting',
         ]),
         data: z.unknown(),
       })
       .strict()
       .parse(await request.json());
+    if (
+      body.operation === 'confirmVoting' ||
+      body.operation === 'activateVoting'
+    ) {
+      const active = await authentication().api.getSession({
+        headers: request.headers,
+      });
+      if (!active || active.user.id !== actor.id) throw new AccessError(401);
+      return json(
+        await changeVoting(
+          { ...actor, sessionId: active.session.id },
+          organizationId,
+          editionId,
+          body.operation,
+          body.data,
+        ),
+      );
+    }
     const operations = {
       calendar: saveJuryCalendar,
       invite: createJuryInvitation,
@@ -98,4 +135,11 @@ export async function POST(request: Request, { params }: Context) {
   } catch (error) {
     return errorResponse(error);
   }
+}
+export async function HEAD(request: Request, context: Context) {
+  const response = await GET(request, context);
+  return new Response(null, {
+    status: response.status,
+    headers: response.headers,
+  });
 }
