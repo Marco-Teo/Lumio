@@ -69,10 +69,10 @@ recuperare e salvare soltanto la propria valutazione. B3.3 integra i controlli
 nel visualizzatore neutro, con salvataggio esplicito, recupero e conflitti.
 Nessuna attivazione automatica; B3.3.1 integra conferma e attivazione amministrative
 esplicite e separate dal calendario e dal rilascio. Contratto, sequenza
-B3.1–B3.4 e decisioni residue sono descritti in
-[JURY-VOTING.md](JURY-VOTING.md). C1a rimane separato con la priorità già indicata;
-quorum, perimetro di completezza, trattamento dei revocati, finalizzazione e
-classifiche non vengono definiti implicitamente da questo incremento.
+[JURY-VOTING.md](JURY-VOTING.md) descrive il checkpoint B3.1–B3.3.1.
+[B3.4.0](JURY-VOTING-B3.4.md) documenta la direzione funzionale approvata.
+C1a conserva la sua priorità. Non sono ancora operativi monitoraggio
+ufficiale, sostituzioni disciplinate, conclusione o risultati.
 
 | Attività                                                     | Stato      | Priorità | Dipendenze principali                                                                         | Criterio di completamento e riferimenti                                                                                                                                                                                                                                                                                                                                                                                            |
 | ------------------------------------------------------------ | ---------- | -------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -81,7 +81,7 @@ classifiche non vengono definiti implicitamente da questo incremento.
 | Selezione e congelamento                                     | Completato | Alta     | Scadenza trascorsa, opere complete e ammesse; ricevuta per policy gratuita supportata         | Selezione esplicita e manifest immutabili. Per `free-submission-v1` gratuita, `jury_work_candidate` richiede anche la ricevuta della stessa iscrizione/organizzazione; controllo ripetuto nel congelamento. Criterio tecnico invariato, policy sconosciute non trattate come storiche, manifest precedenti preservati. Migrazione 28, `JURY-SUBMISSION.md`, `tests/integration/jury-submission.test.ts`.                           |
 | Proiezione anonima e copie di valutazione                    | Completato | Alta     | Manifest congelato, originale integro                                                         | Codice anonimo stabile per opera; PNG privato alla risoluzione prevista dalla ricetta B1, orientamento gestito, sRGB e 16 bit dove supportati; niente metadati identificativi nel derivato. Originali intatti. Preparazione esplicita asincrona con retry e fencing. `lib/anonymous-work.ts`, `server/jury/project-work.ts`, `packages/media/src/jury-image.ts`, `apps/worker/src/jury.ts`. Non rimuove firme/watermark nei pixel. |
 | Rilascio e consultazione protetta                            | Completato | Alta     | Copie pronte e integre, rilascio, incarico accettato, sessione con prova MFA, finestra aperta | Rilascio unico/idempotente; GET/HEAD privati, integrità e autorizzazione ricontrollate; galleria e visualizzatore `/jury` con tastiera, zoom e touch. Nessun originale o URL storage pubblico. `server/jury/access.ts`, `discovery.ts`, `app/jury/`, migrazioni 19–21.                                                                                                                                                             |
-| Voti e punteggi effettivi                                    | Parziale   | Alta     | Regole approvate, manifest/rilascio, incarichi e finestra                                     | B3.1–B3.3.1: persistenza per giurato e opera congelata, astensione/ritiro, capability SQL, API private e UI nel visualizzatore; idempotenza, recupero e conflitti. Conferma e attivazione amministrative esplicite; restano completezza/finalizzazione B3.4. Solo score-1-5-v1; altre modalità senza fallback. Verifiche locali, non produzione. `JURY-VOTING.md`.                                                                 |
+| Voti e punteggi effettivi                                    | Parziale   | Alta     | Regole approvate, manifest/rilascio, incarichi e finestra                                     | B3.1–B3.3.1: persistenza per giurato e opera congelata, astensione/ritiro, capability SQL, API private e UI nel visualizzatore; idempotenza, recupero e conflitti. Conferma e attivazione amministrative esplicite; restano completezza e conclusione B3.4, finalizzazione B4.1. Solo score-1-5-v1; altre modalità senza fallback. Verifiche locali, non produzione. `JURY-VOTING.md`.                                             |
 | Chiusura, completezza e finalizzazione delle valutazioni     | Parziale   | Alta     | Voti persistenti                                                                              | Il calendario chiude già la consultazione; `JuryCalendar.concludedAt/finalizedAt` sono marker protetti, non un flusso operativo completo. Servono verifica delle valutazioni mancanti, conclusione esplicita e finalizzazione auditata senza riaperture ordinarie dopo la finalizzazione. `schema.prisma`, `server/jury/administration.ts`, `ANONYMITY.md`.                                                                        |
 | Rettifica/sospensione del rilascio e ottimizzazione immagini | Da fare    | Media    | Decisioni di sicurezza separate, misure nel pilota                                            | Oggi il rilascio non si corregge e la griglia ricava miniature da PNG completi. Valutare procedure di incident response e banda senza indebolire i controlli o introdurre CDN pubbliche. `DEPLOYMENT.md`, `server/jury/access.ts`, `app/jury/`. Non è un'autorizzazione a ruotare manifest o codici.                                                                                                                               |
 
@@ -92,8 +92,8 @@ e la pubblicazione dei risultati devono rimanere tre eventi distinti.
 ## C. Funzionalità necessarie al primo MVP gratuito completo
 
 Percorso minimo: configurazione → bozza, dati e fotografie → verifica tecnica
-→ conferma definitiva e ammissione → selezione/congelamento → copie/rilascio → **voto** → **finalizzazione**
-→ **classifiche e premi** → **pubblicazione controllata**.
+→ conferma definitiva e ammissione → selezione/congelamento → copie/rilascio → **voto**
+→ **conclusione** → **calcolo e finalizzazione delle classifiche** → **premi** → **pubblicazione manuale**.
 Le parti in grassetto non hanno ancora un flusso completo nel codice.
 Invio e ammissione sono indipendenti: l'organizzatore può esaminare un'opera
 anche prima dell'invio. Per la policy gratuita supportata entrambi sono necessari
@@ -102,11 +102,11 @@ alla selezionabilità, insieme alla validità tecnica.
 | ID / attività                                                 | Stato      | Priorità | Dipendenze principali                                                                    | Criterio concreto di completamento                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ------------------------------------------------------------- | ---------- | -------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | C1. Conferma definitiva dell'iscrizione gratuita              | Completato | Alta     | Policy esplicita `free-submission-v1`, edizione gratuita, migrazioni 24–29, worker/email | Implementazione e test locali completati: prontezza proprietaria, invio atomico/idempotente, ricevuta persistente, UI e blocco delle modifiche, email asincrona e requisito di invio per nuovi manifest. Storico preservato. `REGISTRATION-READINESS.md`, `JURY-SUBMISSION.md`, `tests/e2e/registration-journey.spec.ts`. Email verificata con Mailpit isolato; congelamento verificato separatamente in integrazione. Non implica prontezza produttiva né selettore UI della policy. |
-| C1a. Abilitazione della policy dall'interfaccia organizzatore | Da fare    | Alta     | C1 implementato, nuove bozze gratuite, convenzioni editor e pubblicazione                | Selettore dedicato ancora assente. Consentire la scelta esplicita nelle nuove bozze gratuite tramite i contratti server esistenti, con testi chiari e test UI; nessuna attivazione retroattiva su pubblicazioni o snapshot storici. Oggi la preparazione delle edizioni abilitate usa i percorsi server, anche nelle fixture.                                                                                                                                                         |
+| C1a. Abilitazione della policy dall'interfaccia organizzatore | Da fare    | Alta     | C1 implementato, nuove bozze gratuite, convenzioni editor e pubblicazione                | Selettore dedicato ancora assente. P-01 approvata. Nelle nuove bozze gratuite personalizzate invio attivo di default, disattivabile esplicitamente con avviso. Preservare storico e FIAF. Oggi la preparazione delle edizioni abilitate usa i percorsi server, anche nelle fixture.                                                                                                                                                                                                   |
 | C2. Voto minimo persistente                                   | Parziale   | Alta     | Modello e metodo approvati; B2 esistente; regole su opere confermate definite in C1      | Una modalità iniziale utilizzabile end-to-end, senza promettere tutte quelle dell'enum. Verifiche server/RLS e concorrenti su incarico, sessione MFA, conflitti, rilascio e orario a ogni voto; UI accessibile con conferma reale e gestione errori.                                                                                                                                                                                                                                  |
-| C3. Chiusura e finalizzazione                                 | Parziale   | Alta     | C2 e calendario operativo                                                                | Elenco valutazioni mancanti; regola esplicita per astensioni/incompletezze; riapertura auditata prima della finalizzazione, blocco dopo. I marker esistenti non bastano a dichiarare questa attività completa.                                                                                                                                                                                                                                                                        |
-| C4. Classifiche riproducibili                                 | Da fare    | Alta     | C3, regole di aggregazione e parità approvate                                            | Calcolo deterministico per sezione sul set di voti finalizzato; stesso input produce stesso risultato. Gestire voti mancanti, esclusioni e parità senza scelte silenziose; risultati privati fino alla pubblicazione.                                                                                                                                                                                                                                                                 |
-| C5. Premi e vincitori autorizzati                             | Da fare    | Alta     | C4, regole premi e autorizzazione alla pubblicazione dei nomi                            | Organizzatore assegna/conferma premi con audit; controlli impediscono riferimenti tra tenant o opere non eleggibili. Distingue premio da semplice posizione in classifica. Nessuno svelamento completo autore–opera ai giurati.                                                                                                                                                                                                                                                       |
+| C3. Chiusura e finalizzazione                                 | Parziale   | Alta     | C2 e calendario operativo                                                                | B3.4 richiederà nei personalizzati un punteggio valido per ogni coppia posto–opera e la risoluzione delle pendenze. Conclusione esplicita dopo la scadenza con audit. Riapertura solo prima della conclusione. B4.1 finalizza sulla base chiusa e completa.                                                                                                                                                                                                                           |
+| C4. Classifiche riproducibili                                 | Da fare    | Alta     | Base conclusa C3, regole di calcolo e parità approvate                                   | B4.1 calcola in privato per sezione, categoria e generale se confrontabili. Nei personalizzati ordinare per media decrescente dei punteggi validi solo dopo la completezza integrale. Gestire ex aequo e futuri risultati per criterio.                                                                                                                                                                                                                                               |
+| C5. Premi e vincitori autorizzati                             | Da fare    | Alta     | C4, regole fissate prima del voto e autorizzazioni sui nomi                              | B4.2 configura numero e tipo dei premi di classifica, speciali da criteri senza rivotare e cumulabilità. Decisione speciale della giuria da progettare separatamente. Conferma auditata, isolamento tenant, eleggibilità e anonimato.                                                                                                                                                                                                                                                 |
 | C6. Pubblicazione dei risultati                               | Da fare    | Alta     | C5, dati finalizzati e gestione autorizzazioni dei vincitori                             | Due stati di visibilità: nascosti/pubblici, transizione esplicita dell'organizzatore. Nessun automatismo alla scadenza; pubblicare soltanto nomi dei vincitori autorizzati e contenuti consentiti. Definire rettifiche e cosa resta riservato. `ANONYMITY.md` contiene le decisioni già confermate, non un endpoint risultati implementato.                                                                                                                                           |
 | C7. Concorso gratuito completo                                | Parziale   | Alta     | C1–C6 e prerequisiti del pilota in D                                                     | `paymentMode: free` esiste e impone quote zero; nessun pagamento richiesto. Un concorso gratuito completo si conclude con test di invio, ammissione, voto e risultati usando più ruoli e tenant, non soltanto con la pubblicazione del bando.                                                                                                                                                                                                                                         |
 | C8. Quote manuali e sconti                                    | Parziale   | Media    | Decisioni su importi, sezioni, verifica incasso e rimborsi                               | Esistono importi/valuta e `paymentMode: manual`, ma non una contabilità né conferma di pagamento. Introdurre stato verificabile, regole di eleggibilità e audit prima di accettare quote reali. FIAF richiede chiarimenti specifici sugli sconti. Non è una dipendenza del gratuito.                                                                                                                                                                                                  |
@@ -120,9 +120,13 @@ alla selezionabilità, insieme alla validità tecnica.
    manifest già congelati rimangono invariati. Eventuali ritiri o correzioni dopo
    l'invio richiedono un nuovo incremento e decisioni esplicite; non sono funzioni
    già disponibili. C1a deve riutilizzare queste regole, senza cambiarle.
-2. C2–C4: prima modalità di voto, unità valutata (opera/portfolio/foto), astensione,
-   completezza richiesta, aggregazione, arrotondamenti e parità. Le opzioni già
-   memorizzate non autorizzano a cambiare il significato delle edizioni pubblicate.
+2. C2–C4 mantengono una valutazione per opera, portfolio compresi. Nei
+   personalizzati ogni giurato deve assegnare un punteggio numerico a ogni
+   opera assegnata. Nessun quorum configurabile. Astensioni, ritiri e voti
+   mancanti bloccano conclusione e finalizzazione finché l'obbligo resta
+   scoperto. Conservare i voti validi degli incarichi incompleti. I subentri
+   seguono la politica prestabilita, senza duplicare contributi o ridurre i posti.
+   Definire separatamente calcolo per criteri, arrotondamenti e parità.
 3. C5–C6: autorizzazione dei vincitori, contenuti pubblicabili, rettifiche e
    finalizzazione. Conservare la decisione già presa: nessuno svelamento automatico.
 
@@ -159,15 +163,42 @@ autorizzazione prima dell'applicazione a database non isolati.
 
 | Ordine     | Intervento                                                    | Dipendenze / uscita verificabile                                                                                                                                                                                                        |
 | ---------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1          | C1a: selettore organizzatore per la policy gratuita           | C1 è completato localmente. Rendere esplicita e accessibile la scelta nelle nuove bozze gratuite, con test UI e senza modificare policy, snapshot o pubblicazioni precedenti. Nessuna attivazione automatica.                           |
-| 2          | Contratto e persistenza del primo metodo di voto              | Scegliere la modalità; integrare i controlli B2 esistenti senza esporre identità. Test di range, univocità, revoche, scadenza dopo attesa lock e tenant; nessun risultato pubblico.                                                     |
-| 3          | UI minima di voto sulla galleria esistente                    | Riutilizzare `/jury`; conferma server, errori/conflitti e tastiera/mobile. Test osservabili di salvataggio e recupero dei propri voti.                                                                                                  |
-| 4          | Completezza, conclusione e finalizzazione                     | Criteri sulle valutazioni mancanti approvati; test su riapertura auditata e impossibilità di modifiche ordinarie dopo finalizzazione. Nessuna pubblicazione implicita.                                                                  |
-| 5          | Calcolo deterministico delle classifiche private              | Aggregazione e parità approvate; test con fixture note, versioni e isolamento.                                                                                                                                                          |
-| 6          | Assegnazione dei premi                                        | UI admin e vincoli sulle opere eleggibili; audit e test senza divulgazione degli autori ai giurati.                                                                                                                                     |
-| 7          | Pubblicazione esplicita dei vincitori autorizzati             | Anteprima privata e passaggio nascosti/pubblici; test che risultati e identità restino negati prima della conferma.                                                                                                                     |
+| 1          | C1a: selettore organizzatore per la policy gratuita           | C1 è completato localmente. Verificare dalla UI entrambe le configurazioni P-01 senza preparazione tecnica né modifiche retroattive.                                                                                                    |
+| 2          | B3.4.0 · Direzione funzionale approvata                       | B3.1–B3.3.1 già collaudati localmente. Specifica dei concorsi personalizzati e dei subentri, senza implementazione.                                                                                                                     |
+| 3          | B3.4 · Avanzamento, eccezioni, sostituzioni e conclusione     | Prima politica e perimetro versionati, poi decisioni e subentri A/B, conteggi riservati e conclusione esplicita. Verificare revoche, aggiunte, reinviti e concorrenza senza duplicazioni.                                               |
+| 4          | B3.5 · Scale e criteri                                        | Riutilizzare gli obblighi B3.4. Nuovi contratti per 1–10 e schede per criteri. Verificare portfolio, pesi solo se approvati e compatibilità 1–5.                                                                                        |
+| 5          | B4.1 · Calcolo, finalizzazione e classifiche                  | Dipende dalla base chiusa B3.4. Verificabile prima con il metodo 1–5. B3.5 serve per i nuovi metodi. Verificare il blocco su dati incompleti, medie, ripetibilità, parità e riservatezza.                                               |
+| 6          | B4.2 · Premi principali e speciali                            | Applicare alle classifiche definitive regole e cumulabilità già dichiarate. Verificare riuso dei criteri, conflitti tra premi e audit. Delibera autonoma in un incremento distinto.                                                     |
+| 7          | B4.3 · Pubblicazione manuale                                  | Anteprima privata, premi confermati, vincitori autorizzati e atto esplicito. Testare la mancata divulgazione prima della conferma e le rettifiche.                                                                                      |
 | 8          | Prova completa e preparazione del pilota                      | Completare tutti i requisiti obbligatori D sul target autorizzato; test di restore, sicurezza e percorso gratuito completo prima di dati reali. La scelta dell'hosting/storage può essere progettata prima, senza deployment implicito. |
 | Successivi | Quote manuali, pagamenti online, export FIAF e ottimizzazioni | Incrementi indipendenti dopo il nucleo gratuito, oppure anticipati soltanto se indispensabili al pilota concordato. Nessun motore di pagamenti richiesto per partire gratuitamente.                                                     |
+
+**B3.4 · Recupero e promemoria.** P-02 conserva la riapertura generale
+esplicita prima della conclusione, con audit e avviso anche per chi ha finito.
+VO-05 avviserà tutti i giurati autorizzati prima della fine. Il contenuto
+dipende dal conteggio ufficiale personale. La consegna richiede un percorso
+di notifica dedicato. P-03 e P-04 approvate, da implementare secondo il [backlog](PLAN-04-BACKLOG.md). Notifica interna ed email a 24 ore dal termine, con gestione di finestre brevi, accettazioni tardive, proroghe e riaperture. Il recapito non blocca voto, conclusione o finalizzazione.
+Vedi [PRD](PRD.md) e [mappa PLAN-03](PLAN-03-ARCHITECTURE-DATA.md).
+
+### Dipendenze trasversali e percorso regolamentato
+
+La sequenza distingue sviluppo e uso. Un concorso personalizzato può partire
+dal metodo complessivo 1–5. B3.5 precede B4.1 nel piano esteso, ma non è
+necessario implementare tutte le scale per verificare il calcolo 1–5.
+Definire in B3.4 riferimenti stabili al profilo e al perimetro, in B3.5 le
+chiavi dei criteri. Per le edizioni che useranno B4.2, configurare le regole
+dei premi prima del voto. Riutilizzare la base conclusa, evitando un secondo
+modello di voto per le classifiche o una seconda votazione sui criteri.
+
+**Fase FIAF dedicata · Verifica della copertura residua.** Partire dai
+profili versionati Patrocinio e Raccomandazione e dai controlli descritti
+in A. Verificare sulle fonti applicabili giuria, risultati, premi e
+pubblicazione degli esiti, distinguendo prescrizioni e opzioni. L'analisi
+può anticipare B3.5 e B4. Nessuna estensione automatica delle regole dei
+personalizzati e nessun quorum federale presunto. Nessuna certificazione implicita.
+
+SEC-02 resta sospesa e SEC-03 resta aperta. Questo piano non modifica i rapporti
+di sicurezza né autorizza attività operative.
 
 ### Unico prossimo incremento consigliato
 
@@ -175,16 +206,16 @@ autorizzazione prima dell'applicazione a database non isolati.
 
 Il percorso C1 distingue già bozza, invio, ammissione e manifest. Rimane però
 necessario configurare la policy dai percorsi server: il test verticale prepara
-così l'edizione iniziale. Un selettore dedicato permette all'organizzatore di
-abilitare il percorso nelle nuove bozze gratuite senza preparazione tecnica.
+così l'edizione iniziale. Nelle nuove bozze gratuite personalizzate il selettore mostrerà l'invio già attivo. Disattivandolo esplicitamente si tornerà alla modalità precedente senza conferma definitiva né relativa ricevuta.
 
 Riutilizzare i contratti esistenti, preservare le edizioni storiche e verificare
-salvataggio, riapertura e pubblicazione dall'interfaccia. Dopo questo intervento,
-il nucleo C2 dispone ora del contratto score-1-5-v1 e di persistenza, API e UI
-verificate localmente in B3.1–B3.3. B3.3.1 aggiunge conferma e attivazione amministrative;
-restano le decisioni per completezza/finalizzazione, senza cambiare la priorità di C1a.
-Hosting, email reale e requisiti D restano verifiche separate;
-nessuna di queste proposte autorizza implementazioni o deployment automatici.
+salvataggio, riapertura e pubblicazione dall'interfaccia.
+
+Il nucleo C2 dispone già del contratto score-1-5-v1 e di persistenza, API e UI
+verificate localmente in B3.1–B3.3. B3.3.1 aggiunge conferma e attivazione amministrative.
+La progettazione di B3.4.0 lascia invariata la priorità di C1a.
+Hosting, email reale e requisiti D restano verifiche separate.
+Nessuna di queste proposte autorizza implementazioni o deployment automatici.
 
 ## F. Evidenze, incongruenze e limiti della ricognizione
 
@@ -214,8 +245,9 @@ nessuna di queste proposte autorizza implementazioni o deployment automatici.
   integrazione/RLS e 42/42 E2E Chromium** senza esclusioni, inclusa la
   conferma del ritiro da tastiera. Il collaudo precedente alla rifinitura
   comprendeva 41 E2E. Vedi [JURY-VOTING.md](JURY-VOTING.md).
-  Restano aperti il perimetro di completezza, il quorum, il trattamento
-  dei giurati revocati e la finalizzazione. C1a mantiene la sua priorità.
+  Al momento del collaudo restavano aperti il perimetro di completezza, il quorum,
+  il trattamento dei giurati revocati e la finalizzazione. Le proposte successive
+  sono in [B3.4.0](JURY-VOTING-B3.4.md). C1a mantiene la sua priorità.
 - Collaudo storico dell'iscrizione definitiva (incremento 5) con **257 unitari, 181 integrazione/RLS e 31 E2E**,
   senza esclusioni, oltre a lint, formattazione, typecheck, build e diff check.
   Il commit `5d2fe4f` conserva il verticale e corregge il riferimento temporale
@@ -233,9 +265,9 @@ nessuna di queste proposte autorizza implementazioni o deployment automatici.
 
 | Documento                     | Discrepanza                                                                                                                                                       | Stato reale da usare per pianificare                                                                                                                                                                                                            |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE.md` / `SECURITY.md` | Alcune sezioni storiche elencano asset, rilascio o viste giuria come futuri.                                                                                      | Migrazioni 18–21 e relativi servizi li implementano; voti e risultati restano futuri.                                                                                                                                                           |
+| `DATABASE.md` / `SECURITY.md` | Alcune sezioni storiche elencano asset, rilascio o viste giuria come futuri.                                                                                      | Migrazioni 18–21 e relativi servizi li implementano; voto 1–5 presente localmente in B3, risultati futuri.                                                                                                                                      |
 | `ANONYMITY.md`                | Parti del piano iniziale usano ancora il futuro per copie, rilascio ed endpoint.                                                                                  | Le sezioni B2 più recenti e il codice documentano l'accesso protetto già presente. Rimangono veri i limiti sull'anonimato visivo e sui byte già consegnati.                                                                                     |
-| `FIAF-2027.md`                | Matrice iniziale datata 17 novembre raggruppa giuria, risultati ed export come mancanti.                                                                          | Inviti/copie/consultazione sono implementati; valutazioni, risultati, verbali/export e conformità complessiva non lo sono.                                                                                                                      |
+| `FIAF-2027.md`                | Matrice iniziale datata 17 novembre raggruppa giuria, risultati ed export come mancanti.                                                                          | Inviti, copie, consultazione e voto 1–5 sono implementati localmente. Risultati, verbali/export e validazione regolamentare restano futuri.                                                                                                     |
 | `DEPLOYMENT.md`               | Alcuni paragrafi storici dicono che pagine pubbliche/storage non esistono o che le migrazioni sono state provate soltanto nei test; vecchia nota CI non eseguita. | Le funzionalità locali esistono. Le note di sessione non sono un inventario del database odierno: verificare sempre storico Prisma del target e workflow GitHub effettivi. Nessun ambiente remoto viene dichiarato operativo da questa roadmap. |
 | `JURY-SUBMISSION.md`          | La nota finale tratta ancora il test outbox come non tracciato e il 3B come sospeso.                                                                              | La 29 e `outbox-integrity.test.ts` sono consolidati in `faa879e`; il 3B è completato localmente. La parte sul criterio giuria resta valida. Documento fuori dal perimetro di questo aggiornamento.                                              |
 | `CHANGELOG.md`                | Le voci storiche, inclusa «Prossime funzionalità — non implementate», descrivono fasi precedenti; branding e recupero password non hanno voci dedicate.           | La nuova voce degli incrementi 1–5 descrive lo stato corrente dell'iscrizione. Le voci storiche sono conservate integralmente; il loro silenzio su una funzione non ne prova l'assenza attuale.                                                 |

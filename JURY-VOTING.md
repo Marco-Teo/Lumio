@@ -14,10 +14,9 @@ per account giurato, manifest e opera, anche dopo reinvito. I voti antecedenti
 alla revoca restano nello storico; la revoca toglie accesso. Non ne viene deciso
 l'utilizzo nelle future classifiche.
 
-Nessuna visibilità dei voti altrui per il giurato. L'organizzatore è limitato
-all'avanzamento durante il giudizio: B3.1 non introduce neppure una lettura
-amministrativa dei punteggi. Quorum, perimetro di completezza, trattamento dei
-revocati, aggregazione, arrotondamenti, spareggi e finalizzazione restano aperti.
+Il giurato vede solo la propria valutazione. L'organizzatore vede lo stato
+delle regole, del rilascio e del calendario. La lettura amministrativa
+B3.3.1 non espone punteggi, classifiche o conteggi ufficiali di avanzamento.
 Non si attribuiscono requisiti federali a questo contratto.
 
 Le modalità `1-5`, `1-10`, `yes-no`, `admission`, `shortlist` e `ranking` restano
@@ -291,12 +290,39 @@ conferma ricevuta. Non cambia identificativi, voto o pipeline.
 | B3.2       | API privata, mapping errori, lettura dei propri voti, conferma dopo commit, timeout transazionali e limiti richieste |
 | B3.3       | Controlli compatti nel visualizzatore esistente, salvataggio/avanzamento reali, tastiera e mobile                    |
 | B3.3.1     | Lettura amministrativa, conferma e attivazione esplicite; nessun accesso ai punteggi                                 |
-| B3.4       | Perimetro atteso, quorum e gestione dei revocati da approvare prima di completezza e finalizzazione                  |
+| B3.4.0     | Direzione funzionale approvata. Nessuna nuova funzione attiva.                                                       |
 
-C1a resta separato: selettore organizzatore per la policy dell'iscrizione gratuita.
-Non cambia priorità in conseguenza di B3.1. Classifiche e risultati sono incrementi
-successivi e separati. Modern Gold Signature e il visualizzatore neutro restano
-invariati; non si modifica la pipeline fotografica.
+### Direzione futura, non implementata
+
+[B3.4.0](JURY-VOTING-B3.4.md) prevede per B3.4 avanzamento personale e
+amministrativo, gestione delle eccezioni e conclusione esplicita dopo la
+scadenza. Nei concorsi personalizzati ogni giurato deve valutare tutte le
+opere assegnate. Può saltarle e tornarci nella finestra autorizzata.
+L'organizzatore vede chi deve finire e quante valutazioni mancano, senza
+punteggi individuali o classifiche provvisorie.
+
+Nessun quorum configurabile. Ogni posto deve fornire esattamente un
+punteggio valido per opera, portfolio compresi. L'astensione oggi salvabile
+e il ritiro lasciano l'obbligo aperto (rettifica D3a). Anche una sola mancanza
+blocca conclusione e finalizzazione. Conservare i voti validi senza eliminare
+opere o posti. Prima dell'attivazione si sceglie fra conservare i voti validi
+del predecessore e rivalutare tutto, preservando provenienza e storico.
+La riapertura generale esplicita (P-02) conserva i voti e non ripristina
+incarichi revocati. Occorre avvisare che anche chi ha terminato potrà
+modificare i voti. B3.4 prevede inoltre il [promemoria VO-05](PRD.md)
+per tutti i giurati autorizzati, basato sul conteggio ufficiale personale.
+P-03 e P-04 approvate, ancora da implementare. Notifica interna ed email operativa a 24 ore dalla fine, con le eccezioni del PRD. La futura classifica privata ordinerà per media decrescente sulla base completa.
+Il contratto attuale resta 1–5. Un reinvito oggi non certifica come nuova
+espressione un comando senza variazione.
+
+B3.5 riguarda scale e criteri. B4.1 riguarda calcolo, classifiche private
+e finalizzazione, B4.2 i premi e B4.3 la pubblicazione manuale separata.
+I profili versionati [Patrocinio e Raccomandazione FIAF](FIAF-2027.md) e
+alcuni controlli sulle edizioni esistono già. Giuria, risultati, premi e
+pubblicazione degli esiti richiedono verifiche dedicate sulle fonti applicabili.
+Nessuna estensione automatica delle regole personalizzate o attestazione di conformità.
+C1a conserva la priorità indicata nella [roadmap](ROADMAP.md).
+Modern Gold Signature, visualizzatore neutro e pipeline restano invariati.
 
 ## Verifica e distribuzione
 
