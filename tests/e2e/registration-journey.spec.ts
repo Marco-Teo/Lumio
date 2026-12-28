@@ -188,7 +188,7 @@ test('one registration travels from browser upload to receipt, email and jury el
     expect(await candidate()).toBeNull();
     await page.reload();
     await page
-      .getByRole('button', { name: 'Conferma e invia iscrizione', exact: true })
+      .getByRole('button', { name: 'Vai alla conferma finale', exact: true })
       .click();
     const consent = page.getByRole('checkbox', {
       name: 'Ho verificato i contenuti salvati e confermo l’invio definitivo.',

@@ -182,7 +182,7 @@ const panel = (page: Page) =>
   page.getByRole('region', { name: 'Concludi la tua iscrizione' });
 async function confirm(page: Page) {
   await page
-    .getByRole('button', { name: 'Conferma e invia iscrizione', exact: true })
+    .getByRole('button', { name: 'Vai alla conferma finale', exact: true })
     .click();
   const consent = page.getByRole('checkbox', {
     name: 'Ho verificato i contenuti salvati e confermo l’invio definitivo.',
@@ -218,7 +218,7 @@ test('submission UI is intentional, idempotent, responsive and read-only after s
         'Dopo l’invio definitivo non potrai più modificare i dati e le fotografie di questa iscrizione.',
       ),
     ).toBeVisible();
-    await page.getByRole('link', { name: 'Vai alla conclusione' }).focus();
+    await page.getByRole('link', { name: 'Vai al riepilogo' }).focus();
     await page.keyboard.press('Enter');
     await expect(
       page.getByRole('heading', { name: 'Concludi la tua iscrizione' }),
@@ -235,7 +235,7 @@ test('submission UI is intentional, idempotent, responsive and read-only after s
       ).toBe(true);
     }
     await page
-      .getByRole('button', { name: 'Conferma e invia iscrizione', exact: true })
+      .getByRole('button', { name: 'Vai alla conferma finale', exact: true })
       .focus();
     await page.keyboard.press('Enter');
     await expect(
@@ -247,7 +247,7 @@ test('submission UI is intentional, idempotent, responsive and read-only after s
     await page.getByRole('button', { name: 'Annulla', exact: true }).click();
     await expect(
       page.getByRole('button', {
-        name: 'Conferma e invia iscrizione',
+        name: 'Vai alla conferma finale',
         exact: true,
       }),
     ).toBeFocused();
@@ -438,7 +438,7 @@ test('submission UI explains incomplete, pending, rejected, closed and legacy re
     await expect(panel(page)).toContainText('Dati personali: da completare');
     await expect(
       page.getByRole('button', {
-        name: 'Conferma e invia iscrizione',
+        name: 'Vai alla conferma finale',
         exact: true,
       }),
     ).toHaveCount(0);
@@ -447,7 +447,7 @@ test('submission UI explains incomplete, pending, rejected, closed and legacy re
     await expect(panel(page)).toContainText('Verifica tecnica in corso');
     await expect(
       page.getByRole('button', {
-        name: 'Conferma e invia iscrizione',
+        name: 'Vai alla conferma finale',
         exact: true,
       }),
     ).toHaveCount(0);
@@ -456,7 +456,7 @@ test('submission UI explains incomplete, pending, rejected, closed and legacy re
     );
     await expect(
       page.getByRole('button', {
-        name: 'Conferma e invia iscrizione',
+        name: 'Vai alla conferma finale',
         exact: true,
       }),
     ).toBeEnabled();
@@ -467,7 +467,7 @@ test('submission UI explains incomplete, pending, rejected, closed and legacy re
     );
     await expect(
       page.getByRole('button', {
-        name: 'Conferma e invia iscrizione',
+        name: 'Vai alla conferma finale',
         exact: true,
       }),
     ).toHaveCount(0);
@@ -477,7 +477,7 @@ test('submission UI explains incomplete, pending, rejected, closed and legacy re
       'Elaborazione non riuscita.',
     );
     await expect(
-      panel(page).getByRole('button', { name: 'Conferma e invia iscrizione' }),
+      panel(page).getByRole('button', { name: 'Vai alla conferma finale' }),
     ).toHaveCount(0);
     const closed = await f.setup();
     await transitionEdition(
@@ -490,7 +490,7 @@ test('submission UI explains incomplete, pending, rejected, closed and legacy re
     await page.goto(closed.path);
     await expect(
       page.getByRole('button', {
-        name: 'Conferma e invia iscrizione',
+        name: 'Vai alla conferma finale',
         exact: true,
       }),
     ).toHaveCount(0);
@@ -508,7 +508,7 @@ test('submission UI explains incomplete, pending, rejected, closed and legacy re
     ).toHaveCount(0);
     await expect(
       page.getByRole('button', {
-        name: 'Conferma e invia iscrizione',
+        name: 'Vai alla conferma finale',
         exact: true,
       }),
     ).toHaveCount(0);

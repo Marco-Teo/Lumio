@@ -209,9 +209,9 @@ export function VotingSettings({
           </ul>
           {!data.confirmedAt && (
             <p>
-              La conferma congela questo contratto sul manifest: non sarà
-              possibile modificarne ordinariamente le regole. Non attiva il voto
-              e non rilascia le fotografie.
+              Dopo la conferma non potrai più modificare le regole di voto per
+              le opere selezionate. La conferma non attiva la votazione né rende
+              le fotografie disponibili alla giuria.
             </p>
           )}
           {data.confirmedAt && !data.activatedAt && (

@@ -173,6 +173,10 @@ export function SubmissionPanel({
     }
   }
 
+  const verifiedWorks = summary.works.filter(
+    (work) => work.technicalReady,
+  ).length;
+
   return (
     <>
       <p
@@ -192,13 +196,20 @@ export function SubmissionPanel({
         {fresh && !receipt && (
           <span>
             Dati personali{' '}
-            {summary.profileComplete ? 'completi' : 'da completare'} · Opere
-            pronte {summary.works.filter((w) => w.technicalReady).length}/
-            {summary.works.length}
+            {summary.profileComplete ? 'completi' : 'da completare'} ·{' '}
+            {summary.works.length === 0
+              ? 'Verifica tecnica: nessuna opera'
+              : verifiedWorks === 1
+                ? `1 opera su ${summary.works.length} ha superato la verifica tecnica`
+                : `${verifiedWorks} opere su ${summary.works.length} hanno superato la verifica tecnica`}
           </span>
         )}
         <a href="#submission-heading">
-          {receipt ? 'Vedi ricevuta' : 'Vai alla conclusione'}
+          {receipt
+            ? 'Vedi ricevuta'
+            : summary.submission.policySupported
+              ? 'Vai al riepilogo'
+              : 'Vai alla conclusione'}
         </a>
       </p>
       <fieldset
@@ -282,8 +293,7 @@ export function SubmissionPanel({
               <p>
                 Opere tecnicamente pronte:{' '}
                 <strong>
-                  {summary.works.filter((work) => work.technicalReady).length}{' '}
-                  su {summary.works.length}
+                  {verifiedWorks} su {summary.works.length}
                 </strong>
                 .
               </p>
@@ -382,7 +392,7 @@ export function SubmissionPanel({
                 setBusy(false);
               }}
             >
-              Conferma e invia iscrizione
+              Vai alla conferma finale
             </button>
           )}
         {confirm && !receipt && (
