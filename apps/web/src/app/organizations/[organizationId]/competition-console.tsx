@@ -11,6 +11,10 @@ import {
   type EditionConfiguration,
 } from '../../../lib/competitions';
 import { EditionForm } from './edition-form';
+import {
+  freeSubmissionPolicyId,
+  supportsSubmission,
+} from '../../../lib/registration-submission';
 import { JurySettings } from '../jury-settings';
 import { CoverInput } from './cover-input';
 import { ContestCover } from '../../components/contest-cover';
@@ -285,7 +289,10 @@ export function CompetitionConsole({
                 onClick={() =>
                   setEditingEdition({
                     contestId: contest.id,
-                    configuration: emptyEdition('', '', ''),
+                    configuration: {
+                      ...emptyEdition('', '', ''),
+                      submissionPolicy: { id: freeSubmissionPolicyId },
+                    },
                   })
                 }
               >
@@ -307,6 +314,12 @@ export function CompetitionConsole({
                 const config = editionSchema.parse(
                   edition.revisions[0].configuration,
                 );
+                const showSubmission =
+                  edition.status === 'draft' &&
+                  !config.regulatoryProfile &&
+                  config.paymentMode === 'free';
+                const legacySubmission =
+                  showSubmission && !config.submissionPolicy;
                 return (
                   <div
                     key={edition.id}
@@ -342,6 +355,15 @@ export function CompetitionConsole({
                       <PublicationChecklist
                         configuration={edition.revisions[0]?.configuration}
                       />
+                    )}
+                    {showSubmission && (
+                      <p>
+                        {supportsSubmission(config)
+                          ? 'Invio definitivo attivo. Dopo la conferma il partecipante riceve la ricevuta e non può più modificare dati o fotografie.'
+                          : legacySubmission
+                            ? 'Invio definitivo disattivato. Non ci saranno conferma finale né ricevuta. Puoi riattivarlo in bozza.'
+                            : 'Modalità di invio non supportata.'}
+                      </p>
                     )}
                     {config.regulatoryProfile && (
                       <p>
@@ -417,7 +439,9 @@ export function CompetitionConsole({
                             if (
                               !window.confirm(
                                 status === 'published'
-                                  ? 'Pubblicare questa edizione? La configurazione non sarà più modificabile. Le iscrizioni saranno disponibili nelle date configurate.'
+                                  ? legacySubmission
+                                    ? 'Pubblicare senza invio definitivo? I partecipanti non dovranno confermare l’iscrizione e non riceveranno la ricevuta finale. La configurazione non sarà più modificabile. Annulla per tornare alla bozza.'
+                                    : 'Pubblicare questa edizione? La configurazione non sarà più modificabile. Le iscrizioni saranno disponibili nelle date configurate.'
                                   : 'Archiviare questa edizione?',
                               )
                             )

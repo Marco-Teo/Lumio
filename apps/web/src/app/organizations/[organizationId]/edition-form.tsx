@@ -3,6 +3,10 @@
 import { useId, useRef, useState } from 'react';
 import { FiafPreview } from '../fiaf-preview';
 import {
+  freeSubmissionPolicyId,
+  supportsSubmission,
+} from '../../../lib/registration-submission';
+import {
   fiafPhotoPolicyId,
   sectionPhotoRulesLabel,
 } from '../../../lib/fiaf-photo-policy';
@@ -59,6 +63,22 @@ export function EditionForm({
   onCancel: () => void;
 }) {
   const [config, setConfig] = useState(initial);
+  // Remember only the open editor's choice across incompatible modes.
+  const [submissionChoice, setSubmissionChoice] = useState(
+    !initial.regulatoryProfile && supportsSubmission(initial),
+  );
+  function withSubmissionChoice(
+    next: EditionConfiguration,
+    enabled = submissionChoice,
+  ) {
+    const result = { ...next };
+    if (enabled && !next.regulatoryProfile && next.paymentMode === 'free') {
+      result.submissionPolicy = { id: freeSubmissionPolicyId };
+    } else {
+      delete result.submissionPolicy;
+    }
+    return result;
+  }
   const [pendingProfile, setPendingProfile] = useState<string | null>(null);
   const profileSelect = useRef<HTMLSelectElement>(null);
   const [profileDirty, setProfileDirty] = useState(false);
@@ -99,9 +119,11 @@ export function EditionForm({
         ? { regulatoryPhotoPolicy }
         : {}),
     };
-    const next = id
-      ? { ...independent, ...retainedMapping, regulatoryProfile: { id } }
-      : independent;
+    const next = withSubmissionChoice(
+      id
+        ? { ...independent, ...retainedMapping, regulatoryProfile: { id } }
+        : independent,
+    );
     setConfig(next);
     setMappingError('');
     if (id !== (initial.regulatoryProfile?.id ?? '')) setProfileDirty(true);
@@ -797,9 +819,12 @@ export function EditionForm({
             <select
               value={config.paymentMode}
               onChange={(e) =>
-                set(
-                  'paymentMode',
-                  e.target.value === 'manual' ? 'manual' : 'free',
+                update(
+                  withSubmissionChoice({
+                    ...config,
+                    paymentMode:
+                      e.target.value === 'manual' ? 'manual' : 'free',
+                  }),
                 )
               }
             >
@@ -809,6 +834,31 @@ export function EditionForm({
               </option>
             </select>
           </Field>
+          {!config.regulatoryProfile && config.paymentMode === 'free' && (
+            <div className="form-field">
+              <label className="checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={supportsSubmission(config)}
+                  aria-describedby={`${anchor}-submission-help`}
+                  onChange={(event) => {
+                    setSubmissionChoice(event.target.checked);
+                    update(withSubmissionChoice(config, event.target.checked));
+                  }}
+                />
+                Richiedi l’invio definitivo dell’iscrizione
+              </label>
+              <small
+                className="field-hint"
+                id={`${anchor}-submission-help`}
+                aria-live="polite"
+              >
+                {supportsSubmission(config)
+                  ? 'Il partecipante conferma l’iscrizione e riceve una ricevuta. Dopo l’invio non può più modificare i dati dell’iscrizione o le fotografie.'
+                  : 'Il partecipante non deve confermare l’iscrizione e non riceve la ricevuta finale. Può modificare dati e fotografie finché le iscrizioni sono aperte.'}
+              </small>
+            </div>
+          )}
           <Field label="Valuta" path="currency">
             <select
               disabled={config.paymentMode === 'free'}

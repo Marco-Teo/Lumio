@@ -81,7 +81,7 @@ export const editionSchema = z
       .optional(),
     regulatorySections: regulatorySectionsSchema.optional(),
     regulatoryPhotoPolicy: regulatoryPhotoPolicySchema.optional(),
-    // Opt-in in a draft; absent in historical published snapshots.
+    // Only the organizer editor initializes this for new independent free drafts.
     submissionPolicy: z
       .object({ id: z.string().min(1).max(100) })
       .strict()
@@ -195,13 +195,14 @@ export const editionWriteSchema = editionSchema.superRefine((edition, ctx) => {
   if (
     edition.submissionPolicy &&
     (edition.submissionPolicy.id !== freeSubmissionPolicyId ||
-      edition.paymentMode !== 'free')
+      edition.paymentMode !== 'free' ||
+      edition.regulatoryProfile !== undefined)
   )
     ctx.addIssue({
       code: 'custom',
       path: ['submissionPolicy'],
       message:
-        'La policy di invio deve essere disponibile ed è riservata alle edizioni gratuite.',
+        'L’invio definitivo è disponibile solo per le edizioni gratuite indipendenti con una modalità supportata.',
     });
   if (edition.regulatoryPhotoPolicy && !supportedPhotoPolicy(edition))
     ctx.addIssue({

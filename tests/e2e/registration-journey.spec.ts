@@ -1,14 +1,139 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { createDatabase } from '@lumio/database';
 import { juryAccessFixture } from '../fixtures/jury-access';
 import { authentication } from '../../apps/web/src/server/auth';
-import {
-  saveEdition,
-  transitionEdition,
-} from '../../apps/web/src/server/competitions';
-import { emptyEdition } from '../../apps/web/src/lib/competitions';
-import { freeSubmissionPolicyId } from '../../apps/web/src/lib/registration-submission';
+import { join } from 'node:path';
+
+async function capture(page: Page, name: string) {
+  const dir = process.env.LUMIO_SCREENSHOTS;
+  if (dir) await page.screenshot({ path: join(dir, name + '.png') });
+}
+
+async function publishFromEditor(admin: Page, enabled: boolean) {
+  const suffix = randomUUID().slice(0, 8);
+  const name = 'Percorso ' + suffix;
+  await admin.getByRole('button', { name: 'Nuova edizione' }).click();
+  const option = admin.getByRole('checkbox', {
+    name: 'Richiedi l’invio definitivo',
+  });
+  const payment = admin.getByLabel('Modalità pagamento');
+  const profile = admin.getByLabel('Tipo di configurazione', { exact: true });
+  await expect(option).toBeChecked();
+  // Leave the first edition completely untouched from creation to publication.
+  if (!enabled) {
+    for (const checked of [true, false]) {
+      if (!checked) await option.uncheck();
+      for (const [selector, restore] of [
+        [payment, 'free'],
+        [profile, ''],
+      ] as const) {
+        await selector.selectOption({ index: 1 });
+        await expect(option).toHaveCount(0);
+        await selector.selectOption(restore);
+        await expect(option).toBeChecked({ checked });
+      }
+    }
+  }
+  await admin.getByLabel('Nome edizione').fill(name);
+  await admin.getByLabel('Slug edizione').fill('percorso-' + suffix);
+  await admin.getByLabel('Anno o identificatore').fill(suffix);
+  await admin.getByLabel('Descrizione edizione').fill('Concorso di fotografia');
+  const today = new Date();
+  for (const [label, days] of [
+    ['Apertura iscrizioni', -1],
+    ['Chiusura iscrizioni', 1],
+    ['Data giuria', 2],
+    ['Data premiazione', 3],
+  ] as const) {
+    await admin
+      .getByLabel(label)
+      .fill(
+        new Date(today.getTime() + days * 86400000).toISOString().slice(0, 16),
+      );
+  }
+  await admin
+    .getByLabel('Regolamento', { exact: true })
+    .fill('Regolamento di prova');
+  await admin.getByLabel('Informativa privacy').fill('Privacy di prova');
+  await admin.getByRole('checkbox', { name: 'PNG', exact: true }).check();
+  await admin.getByRole('button', { name: 'Aggiungi sezione' }).click();
+  await admin.getByLabel('Nome sezione').fill('Sezione');
+  await admin.getByLabel('Codice sezione', { exact: true }).fill('S');
+  const row = admin
+    .locator('.edition-row')
+    .filter({ has: admin.getByRole('heading', { name }) });
+  async function save() {
+    await admin.getByRole('button', { name: 'Salva bozza' }).click();
+    await expect(admin.locator('#edition-editor')).toHaveCount(0);
+    await admin.reload();
+    await expect(row).toContainText('Stato: Bozza');
+  }
+  await save();
+  await row.getByRole('button', { name: 'Configura edizione' }).click();
+  await expect(option).toBeChecked({ checked: enabled });
+  if (!enabled) {
+    // Saving a reopened draft without a policy must not opt it in.
+    await save();
+    await row.getByRole('button', { name: 'Configura edizione' }).click();
+    await expect(option).not.toBeChecked();
+    await option.check();
+    await save();
+    await row.getByRole('button', { name: 'Configura edizione' }).click();
+    await expect(option).toBeChecked();
+    await option.uncheck();
+    await save();
+    await row.getByRole('button', { name: 'Configura edizione' }).click();
+    await expect(option).not.toBeChecked();
+  }
+  for (const width of [320, 390, 1440]) {
+    await admin.setViewportSize({ width, height: 850 });
+    await payment.focus();
+    await admin.keyboard.press('Tab');
+    await expect(option).toBeFocused();
+    await expect(option).toHaveAccessibleDescription(
+      enabled ? /riceve una ricevuta/ : /non riceve la ricevuta/,
+    );
+    if (!enabled) {
+      await admin.keyboard.press('Space');
+      await expect(option).toBeChecked();
+      await admin.keyboard.press('Space');
+      await expect(option).not.toBeChecked();
+    }
+    await option.evaluate((el) =>
+      el.scrollIntoView({ block: 'center', behavior: 'instant' }),
+    );
+    await expect(option).toBeInViewport({ ratio: 1 });
+    expect(
+      await admin.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await capture(
+      admin,
+      'invio-' + (enabled ? 'attivo' : 'disattivato') + '-' + width,
+    );
+  }
+  await admin.getByRole('button', { name: 'Chiudi configurazione' }).click();
+  await expect(row).toContainText(
+    enabled ? 'Invio definitivo attivo' : 'Invio definitivo disattivato',
+  );
+  const publish = row.getByRole('button', { name: 'Pubblica edizione' });
+  if (!enabled) {
+    let warning = '';
+    admin.once('dialog', async (dialog) => {
+      warning = dialog.message();
+      await dialog.dismiss();
+    });
+    await publish.click();
+    expect(warning).toContain('non riceveranno la ricevuta finale');
+    await expect(row).toContainText('Stato: Bozza');
+  }
+  admin.once('dialog', (dialog) => dialog.accept());
+  await publish.click();
+  await expect(row).toContainText('Stato: Pubblicata');
+  return name;
+}
 
 test('one registration travels from browser upload to receipt, email and jury eligibility', async ({
   page,
@@ -32,44 +157,25 @@ test('one registration travels from browser upload to receipt, email and jury el
       where: { id: user.id },
       data: { emailVerified: true },
     });
-    const config = {
-      ...emptyEdition(
-        `Percorso ${randomUUID()}`,
-        `journey-${randomUUID()}`,
-        '2026',
-      ),
-      submissionPolicy: { id: freeSubmissionPolicyId },
-      description: 'Synthetic vertical journey',
-      regulations: 'Rules',
-      privacy: 'Privacy',
-      opensAt: new Date(Date.now() - 86400000).toISOString(),
-      closesAt: new Date(Date.now() + 86400000).toISOString(),
-      juryAt: new Date(Date.now() + 172800000).toISOString(),
-      awardsAt: new Date(Date.now() + 259200000).toISOString(),
-      imageRules: {
-        ...emptyEdition('', '', '').imageRules,
-        formats: ['png' as const],
-      },
-      sections: [
-        {
-          code: 'S',
-          name: 'Sezione',
-          description: '',
-          theme: '',
-          type: 'single' as const,
-          minImages: 1,
-          maxImages: 1,
-          feeCents: 0,
-          specificRules: '',
-        },
-      ],
-    };
-    const edition = await saveEdition(f.admin, f.org, f.edition.contestId, {
-      configuration: config,
+    await adminContext.addCookies(
+      f.admin.cookie.split('; ').map((pair) => {
+        const at = pair.indexOf('=');
+        return {
+          name: pair.slice(0, at),
+          value: pair.slice(at + 1),
+          url: 'http://127.0.0.1:3100',
+        };
+      }),
+    );
+    const adminPage = await adminContext.newPage();
+    await adminPage.goto('/organizations/' + f.org);
+    const name = await publishFromEditor(adminPage, true);
+    const legacyName = await publishFromEditor(adminPage, false);
+    const edition = await f.owner.edition.findFirstOrThrow({
+      where: { organizationId: f.org, name },
     });
-    await transitionEdition(f.admin, f.org, f.edition.contestId, edition.id, {
-      version: 1,
-      status: 'published',
+    const legacy = await f.owner.edition.findFirstOrThrow({
+      where: { organizationId: f.org, name: legacyName },
     });
     expect(
       await f.owner.registration.count({ where: { editionId: edition.id } }),
@@ -81,7 +187,7 @@ test('one registration travels from browser upload to receipt, email and jury el
     await expect(page).toHaveURL('/');
     await page.goto('/editions');
     const search = page.getByRole('search');
-    await search.getByRole('searchbox').fill(config.name);
+    await search.getByRole('searchbox').fill(name);
     await search.getByLabel('Iscrizioni').selectOption('chiuse');
     await search.getByRole('button', { name: 'Cerca' }).click();
     await expect(
@@ -92,9 +198,7 @@ test('one registration travels from browser upload to receipt, email and jury el
     await search.getByLabel('Iscrizioni').selectOption('aperte');
     await search.getByRole('button', { name: 'Cerca' }).click();
     await expect(page).toHaveURL(/stato=aperte/);
-    const catalogCard = page
-      .locator('.edition-card')
-      .filter({ hasText: config.name });
+    const catalogCard = page.locator('.edition-card').filter({ hasText: name });
     await catalogCard.getByRole('link', { name: /Scopri/ }).click();
     await page
       .getByRole('checkbox', { name: /Accetto il regolamento/ })
@@ -147,17 +251,6 @@ test('one registration travels from browser upload to receipt, email and jury el
     const entry = await f.owner.entry.findFirstOrThrow({
       where: { registrationId },
     });
-    await adminContext.addCookies(
-      f.admin.cookie.split('; ').map((pair) => {
-        const at = pair.indexOf('=');
-        return {
-          name: pair.slice(0, at),
-          value: pair.slice(at + 1),
-          url: 'http://127.0.0.1:3100',
-        };
-      }),
-    );
-    const adminPage = await adminContext.newPage();
     await adminPage.goto(
       `/organizations/${f.org}/editions/${edition.id}/works`,
     );
@@ -190,10 +283,14 @@ test('one registration travels from browser upload to receipt, email and jury el
     await page
       .getByRole('button', { name: 'Vai alla conferma finale', exact: true })
       .click();
+    expect(
+      await f.owner.registrationSubmission.count({ where: { registrationId } }),
+    ).toBe(0);
     const consent = page.getByRole('checkbox', {
       name: 'Ho verificato i contenuti salvati e confermo l’invio definitivo.',
     });
     await expect(consent).toBeFocused();
+    await capture(page, 'partecipante-conferma');
     await consent.check();
     await page
       .getByRole('button', { name: 'Invia definitivamente', exact: true })
@@ -216,6 +313,10 @@ test('one registration travels from browser upload to receipt, email and jury el
     expect(
       await f.owner.registrationSubmission.count({ where: { registrationId } }),
     ).toBe(1);
+    await page
+      .getByText('Riferimento: ' + registrationId)
+      .scrollIntoViewIfNeeded();
+    await capture(page, 'partecipante-ricevuta');
     const receipt = await f.owner.registrationSubmission.findUniqueOrThrow({
       where: { registrationId },
     });
@@ -257,7 +358,7 @@ test('one registration travels from browser upload to receipt, email and jury el
             if (!message.Text.includes(registrationId)) continue;
             expect(message.To.map((to) => to.Address)).toEqual([email]);
             expect(message.Attachments).toHaveLength(0);
-            expect(message.Text).toContain(config.name);
+            expect(message.Text).toContain(name);
             const contest = await f.owner.contest.findUniqueOrThrow({
               where: { id: edition.contestId },
             });
@@ -283,6 +384,30 @@ test('one registration travels from browser upload to receipt, email and jury el
     await adminPage.reload();
     await expect(review).toContainText('iscrizione inviata');
     expect(await candidate()).not.toBeNull();
+    await page.goto('/editions/' + legacy.id);
+    await page
+      .getByRole('checkbox', { name: /Accetto il regolamento/ })
+      .check();
+    await page.getByRole('checkbox', { name: /Ho letto/ }).check();
+    await page.getByRole('button', { name: 'Inizia iscrizione' }).click();
+    await expect(
+      page.getByText(/Questa edizione utilizza la precedente/),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('button', {
+        name: /Vai alla conferma finale|Invia definitivamente/,
+      }),
+    ).toHaveCount(0);
+    const legacyId = new URL(page.url()).pathname.split('/').at(-1)!;
+    expect(
+      await f.owner.registrationSubmission.count({
+        where: { registrationId: legacyId },
+      }),
+    ).toBe(0);
+    await page
+      .getByText(/Questa edizione utilizza la precedente/)
+      .scrollIntoViewIfNeeded();
+    await capture(page, 'partecipante-senza-invio');
     const anonymous = await browser.newContext();
     try {
       expect(

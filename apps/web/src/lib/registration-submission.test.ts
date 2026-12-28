@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { regulatoryCatalog } from './regulatory-profiles';
 import {
   emptyEdition,
   editionSchema,
@@ -19,6 +20,16 @@ it('requires explicit exact free policy without reinterpreting historical editio
     submissionPolicy: { id: freeSubmissionPolicyId },
   };
   expect(supportsSubmission(editionWriteSchema.parse(enabled))).toBe(true);
+  for (const profile of regulatoryCatalog.profiles) {
+    const guided = { ...config, regulatoryProfile: { id: profile.id } };
+    expect(editionWriteSchema.parse(guided)).toEqual(guided);
+    expect(
+      editionWriteSchema.safeParse({
+        ...guided,
+        submissionPolicy: enabled.submissionPolicy,
+      }).success,
+    ).toBe(false);
+  }
   expect(
     editionWriteSchema.safeParse({ ...enabled, paymentMode: 'manual' }).success,
   ).toBe(false);

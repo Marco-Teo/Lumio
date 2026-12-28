@@ -19,6 +19,7 @@ import {
   organizationMemberships,
 } from '../../apps/web/src/server/competitions';
 import { emptyEdition } from '../../apps/web/src/lib/competitions';
+import { freeSubmissionPolicyId } from '../../apps/web/src/lib/registration-submission';
 import { fiafPhotoPolicyId } from '../../apps/web/src/lib/fiaf-photo-policy';
 import { regulatoryCatalog } from '../../apps/web/src/lib/regulatory-profiles';
 
@@ -379,6 +380,38 @@ test('competition lifecycle, tenant isolation and immutable revisions', async (t
         status: 'published',
       });
       assert.ok((await visibleCover(contestId)).data.length > 0);
+      const withSubmission = {
+        ...complete,
+        submissionPolicy: { id: freeSubmissionPolicyId },
+      };
+      await assert.rejects(
+        saveEdition(
+          actor,
+          orgA,
+          contestId,
+          { version: 2, configuration: withSubmission },
+          editionId,
+        ),
+        { status: 409 },
+      );
+      const saved = await owner.editionRevision.findFirstOrThrow({
+        where: { editionId, version: 2 },
+      });
+      assert.equal(
+        Object.hasOwn(saved.configuration as object, 'submissionPolicy'),
+        false,
+      );
+      for (const incompatible of [
+        { paymentMode: 'manual' },
+        { regulatoryProfile: { id: regulatoryCatalog.profiles[0].id } },
+      ]) {
+        await assert.rejects(
+          saveEdition(actor, orgA, contestId, {
+            configuration: { ...withSubmission, ...incompatible },
+          }),
+          { name: 'ZodError', message: /submissionPolicy/ },
+        );
+      }
       await assert.rejects(
         saveEdition(
           actor,
