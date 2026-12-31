@@ -4,26 +4,26 @@
 
 [Progetto](#progetto) · [Indice dei ticket](#indice) · [Dipendenze](#dipendenze) · [Schede](#schede) · [Copertura](#copertura) · [Trasferimento](#trasferimento)
 
-Riferimenti locali di pianificazione — `main` a `0135432`, `feature/jury-voting` a `af2e44e`. Il [PRD](PRD.md) fissa requisiti e prove, [PLAN-03](PLAN-03-ARCHITECTURE-DATA.md) descrive i dati, la [roadmap](ROADMAP.md) ordina le fasi. I 43 modelli Prisma, 43 tabelle applicative e 31 migrazioni sono conteggi statici di PLAN-03. Nessuna deduzione sul database attivo. Tutte le schede descrivono lavoro futuro.
+Riferimenti locali di pianificazione — `main` a `0135432`, `feature/jury-voting` a `75dc5af`. Il [PRD](PRD.md) fissa requisiti e prove, [PLAN-03](PLAN-03-ARCHITECTURE-DATA.md) descrive i dati, la [roadmap](ROADMAP.md) ordina le fasi. I 43 modelli Prisma, 43 tabelle applicative e 31 migrazioni sono conteggi statici di PLAN-03. Nessuna deduzione sul database attivo. LUM-01 è completato sul branch.
 
 ## Progetto
 
 ### Livello 1 · Mappa del prodotto
 
-| Area                                             | Stato alla base indicata                                                                                                                                 | Traguardo o dipendenza                                                                                                                                                                                                                                                                                              |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Account, sicurezza, organizzazioni e interfaccia | Main · autenticazione, recupero, verifica email, MFA, ruoli e isolamento, Modern Gold Signature                                                          | Conservare i confini di [sicurezza](SECURITY.md) e il [design](DESIGN.md) in tutte le fasi.                                                                                                                                                                                                                         |
-| Concorso, edizione e catalogo                    | Main · editor, sezioni, date, snapshot e pubblicazione                                                                                                   | C1a manca nell’editor. La gratuità da sola oggi non imposta la policy.                                                                                                                                                                                                                                              |
-| Iscrizione e opere                               | Main · profilo, bozze, revisioni, controllo tecnico, [invio e ricevuta](REGISTRATION-READINESS.md) se abilitati, email e [ammissioni](WORK-ADMISSION.md) | Riutilizzare C1. Il [percorso browser](tests/e2e/registration-journey.spec.ts) parte da una policy preparata. Provare la configurazione reale da UI.                                                                                                                                                                |
-| Preparazione giuria                              | Main · inviti, incompatibilità, incarichi, calendario, [selezione](JURY-SUBMISSION.md), congelamento, copie private, rilascio e galleria anonima         | Conservare le revisioni congelate e i limiti di [anonimato](ANONYMITY.md).                                                                                                                                                                                                                                          |
-| Votazione                                        | Solo branch · [B3.1–B3.3.1](JURY-VOTING.md), regole, conferma e attivazione distinte, voto personale 1–5, storico, astensione e ritiro                   | Nessuna attivazione implicita. [B3.4.0](JURY-VOTING-B3.4.md) è progettazione. Restano obblighi, avanzamento, eccezioni, promemoria e conclusione.                                                                                                                                                                   |
-| Risultati                                        | Da implementare · B4.1–B4.3                                                                                                                              | Dalla base conclusa alla classifica privata, finalizzazione, premi principali e pubblicazione separata.                                                                                                                                                                                                             |
-| Profili [FIAF 2027](FIAF-2027.md)                | Main · supporto parziale per Patrocinio e Raccomandazione, classificazioni, controlli di pubblicazione e policy fotografiche                             | Verificare fonti e profilo applicabile prima di estendere regole, adempimenti, verbali, cataloghi ed export. Nessuna estensione automatica del personalizzato o certificazione.                                                                                                                                     |
-| Altri metodi e premi speciali                    | Da pianificare separatamente                                                                                                                             | B3.5 per 1–10 e criteri multipli. Per yes/no, admission della giuria, shortlist e ranking servono contratti propri, senza conversioni automatiche. Distinguere l’ammissione amministrativa. Premi da criteri disponibili o deliberazione collegiale richiedono regole dedicate. Nessuno blocca la prima classifica. |
-| Quote e automazioni                              | Configurazione economica parziale su main                                                                                                                | Definire verifica incassi, sconti e rimborsi prima di quote reali. Pagamenti online e ulteriori automazioni separati dal gratuito.                                                                                                                                                                                  |
-| Collaudo sintetico                               | Prove parziali già presenti                                                                                                                              | LUM-19 dimostra il percorso con più ruoli e Mailpit. Restano separate le verifiche di staging su dispositivi e tenant distinti.                                                                                                                                                                                     |
-| Pilota reale                                     | Da verificare prima di dati reali                                                                                                                        | Dopo il percorso sintetico, verificare staging, hosting, storage privato persistente, privacy e conservazione, ripristino da backup, recapito reale, monitoraggio, gestione incidenti e sicurezza. SEC-02 sospeso, SEC-03 aperto. Valutare i rischi residui prima del via libera.                                   |
-| Produzione pubblica                              | Da pianificare e validare                                                                                                                                | Dopo il pilota riesaminare capacità, continuità, allarmi, assistenza, procedure di rilascio e recupero, obblighi applicabili e nome/marchio. Seguire [DEPLOYMENT](DEPLOYMENT.md). Nessuna attestazione di sicurezza o di operatività pubblica.                                                                      |
+| Area                                             | Stato alla base indicata                                                                                                                                 | Traguardo o dipendenza                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Account, sicurezza, organizzazioni e interfaccia | Main · autenticazione, recupero, verifica email, MFA, ruoli e isolamento, Modern Gold Signature                                                          | Conservare i confini di [sicurezza](SECURITY.md) e il [design](DESIGN.md) in tutte le fasi.                                                                                                                                                                                                                                            |
+| Concorso, edizione e catalogo                    | Main · editor, sezioni, date, snapshot e pubblicazione. Branch · C1a                                                                                     | Verificare GI-04 prima di pubblicare le nuove edizioni personalizzate.                                                                                                                                                                                                                                                                 |
+| Iscrizione e opere                               | Main · profilo, bozze, revisioni, controllo tecnico, [invio e ricevuta](REGISTRATION-READINESS.md) se abilitati, email e [ammissioni](WORK-ADMISSION.md) | Riutilizzare C1. Il [percorso browser](tests/e2e/registration-journey.spec.ts) parte da una policy preparata. Provare la configurazione reale da UI.                                                                                                                                                                                   |
+| Preparazione giuria                              | Main · inviti, incompatibilità, incarichi, calendario, [selezione](JURY-SUBMISSION.md), congelamento, copie private, rilascio e galleria anonima         | Conservare le revisioni congelate e i limiti di [anonimato](ANONYMITY.md).                                                                                                                                                                                                                                                             |
+| Votazione                                        | Solo branch · [B3.1–B3.3.1](JURY-VOTING.md), regole, conferma e attivazione distinte, voto personale 1–5, storico, astensione e ritiro                   | Apertura automatica futura solo alle condizioni approvate. [B3.4.0](JURY-VOTING-B3.4.md) è progettazione. Restano obblighi, avanzamento, eccezioni, promemoria e conclusione.                                                                                                                                                          |
+| Risultati                                        | Da implementare · B4.1–B4.3                                                                                                                              | Dalla base conclusa alla classifica privata, finalizzazione, premi principali e pubblicazione separata.                                                                                                                                                                                                                                |
+| Profili [FIAF 2027](FIAF-2027.md)                | Main · supporto parziale per Patrocinio e Raccomandazione, classificazioni, controlli di pubblicazione e policy fotografiche                             | Verificare fonti e profilo applicabile prima di estendere regole, adempimenti, verbali, cataloghi ed export. Nessuna estensione automatica del personalizzato o certificazione.                                                                                                                                                        |
+| Altri metodi e premi speciali                    | Da pianificare separatamente                                                                                                                             | B3.5 per 0–5, 0–10 (zero valido) e criteri multipli. Per yes/no, admission della giuria, shortlist e ranking servono contratti propri, senza conversioni automatiche. Distinguere l’ammissione amministrativa. Premi da criteri disponibili o deliberazione collegiale richiedono regole dedicate. Nessuno blocca la prima classifica. |
+| Quote e automazioni                              | Configurazione economica parziale su main                                                                                                                | Definire verifica incassi, sconti e rimborsi prima di quote reali. Pagamenti online e ulteriori automazioni separati dal gratuito.                                                                                                                                                                                                     |
+| Collaudo sintetico                               | Prove parziali già presenti                                                                                                                              | LUM-19 dimostra il percorso con più ruoli e Mailpit. Restano separate le verifiche di staging su dispositivi e tenant distinti.                                                                                                                                                                                                        |
+| Pilota reale                                     | Da verificare prima di dati reali                                                                                                                        | Dopo il percorso sintetico, verificare staging, hosting, storage privato persistente, privacy e conservazione, ripristino da backup, recapito reale, monitoraggio, gestione incidenti e sicurezza. SEC-02 sospeso, SEC-03 aperto. Valutare i rischi residui prima del via libera.                                                      |
+| Produzione pubblica                              | Da pianificare e validare                                                                                                                                | Dopo il pilota riesaminare capacità, continuità, allarmi, assistenza, procedure di rilascio e recupero, obblighi applicabili e nome/marchio. Seguire [DEPLOYMENT](DEPLOYMENT.md). Nessuna attestazione di sicurezza o di operatività pubblica.                                                                                         |
 
 ## Indice
 
@@ -31,10 +31,16 @@ Riferimenti locali di pianificazione — `main` a `0135432`, `feature/jury-votin
 
 Priorità proposta in ordine di lavoro da 1 a 6. A parità di priorità valgono i blocchi della scheda. «Pronto» indica che si può pianificare l’implementazione previa autorizzazione. «Bloccato» richiede un risultato precedente. «Da definire» richiede una decisione del proprietario. Tutte le schede sono revisionabili ora.
 
+Per stato e dipendenze prevale questo indice. L’esempio LUM-01 e la sequenza a 19 ticket in [PLAN-05](PLAN-05-WORKFLOW.md) descrivono il piano precedente. Il metodo di verifica resta valido.
+
+**21 ticket** · 1 completato, 2 pronti, 16 bloccati, 2 da definire. Le nuove schede 20 e 21 precedono la 02. La matrice collega 26 requisiti e decisioni a 12 prove.
+
 | ID                | Titolo                                      | Priorità | Stato       | Dipendenze dirette                                             | Risultato atteso                                                                               |
 | ----------------- | ------------------------------------------- | -------- | ----------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| [LUM-01](#lum-01) | Configurare l’invio in bozza                | 1        | Pronto      | —                                                              | Il circolo pubblica entrambe le modalità dalla UI.                                             |
-| [LUM-02](#lum-02) | Fissare posti e opere attese                | 2        | Pronto      | —                                                              | Per ogni sezione si conosce chi deve valutare cosa.                                            |
+| [LUM-01](#lum-01) | Configurare l’invio in bozza                | 1        | Completato  | —                                                              | Il circolo pubblica entrambe le modalità dalla UI.                                             |
+| [LUM-20](#lum-20) | Invitare la giuria in bozza                 | 2        | Pronto      | —                                                              | Risposte e scadenze consultabili in modo riservato.                                            |
+| [LUM-21](#lum-21) | Fissare la giuria alla pubblicazione        | 2        | Bloccato    | LUM-20                                                         | Posti e incarichi effettivi per sezione.                                                       |
+| [LUM-02](#lum-02) | Collegare posti e opere e aprire il voto    | 2        | Bloccato    | LUM-21                                                         | Per ogni sezione si conosce chi deve valutare cosa.                                            |
 | [LUM-03](#lum-03) | Calcolare la completezza ufficiale          | 2        | Bloccato    | LUM-02                                                         | Solo i voti confermati coprono le coppie attese, anche se la risposta si perde.                |
 | [LUM-04](#lum-04) | Raggiungere le opere mancanti               | 2        | Bloccato    | LUM-03                                                         | Il giurato trova il prossimo punteggio da assegnare.                                           |
 | [LUM-05](#lum-05) | Monitorare la giuria in privato             | 2        | Bloccato    | LUM-03                                                         | L’organizzatore individua i compiti incompleti senza vedere i valori.                          |
@@ -49,7 +55,7 @@ Priorità proposta in ordine di lavoro da 1 a 6. A parità di priorità valgono 
 | [LUM-14](#lum-14) | Riprodurre la classifica privata            | 3        | Bloccato    | LUM-10                                                         | La stessa base completa produce le stesse medie e lo stesso ordine dove determinato.           |
 | [LUM-15](#lum-15) | Finalizzare i risultati                     | 3        | Da definire | LUM-14, D-01, D-02                                             | Un atto distinto rende stabile la classifica privata ufficiale.                                |
 | [LUM-16](#lum-16) | Dichiarare i premi principali               | 4        | Da definire | D-03 solo per precedenza e cumulabilità di premi sovrapposti   | La preparazione del premio singolo può procedere indipendentemente da D-03.                    |
-| [LUM-17](#lum-17) | Confermare le attribuzioni                  | 4        | Bloccato    | LUM-15, LUM-16                                                 | L’organizzatore verifica a quali opere spettano i premi principali.                            |
+| [LUM-17](#lum-17) | Verificare le attribuzioni                  | 4        | Bloccato    | LUM-15, LUM-16                                                 | Lumio applica le regole del bando senza scelta discrezionale del vincitore.                    |
 | [LUM-18](#lum-18) | Pubblicare manualmente gli esiti            | 5        | Bloccato    | LUM-17                                                         | Il visitatore vede soltanto i risultati autorizzati dopo la pubblicazione.                     |
 | [LUM-19](#lum-19) | Dimostrare il concorso autonomo             | 6        | Bloccato    | LUM-01, LUM-05, LUM-07, LUM-08, LUM-09, LUM-12, LUM-13, LUM-18 | Il circolo completa il percorso dalla bozza agli esiti senza interventi tecnici intermedi.     |
 
@@ -60,7 +66,9 @@ La freccia va dal prerequisito al lavoro che ne ha bisogno. Le decisioni esterne
 ```mermaid
 flowchart TD
   T01["LUM-01 · Configurare l’invio in bozza"]
-  T02["LUM-02 · Fissare posti e opere attese"]
+  T20["LUM-20 · Invitare la giuria in bozza"]
+  T21["LUM-21 · Fissare la giuria alla pubblicazione"]
+  T02["LUM-02 · Collegare posti e opere e aprire il voto"]
   T03["LUM-03 · Calcolare la completezza ufficiale"]
   T04["LUM-04 · Raggiungere le opere mancanti"]
   T05["LUM-05 · Monitorare la giuria in privato"]
@@ -75,9 +83,11 @@ flowchart TD
   T14["LUM-14 · Riprodurre la classifica privata"]
   T15["LUM-15 · Finalizzare i risultati"]
   T16["LUM-16 · Dichiarare i premi principali"]
-  T17["LUM-17 · Confermare le attribuzioni"]
+  T17["LUM-17 · Verificare le attribuzioni"]
   T18["LUM-18 · Pubblicare manualmente gli esiti"]
   T19["LUM-19 · Dimostrare il concorso autonomo"]
+  T20 --> T21
+  T21 --> T02
   T02 --> T03
   T03 --> T04
   T03 --> T05
@@ -107,17 +117,18 @@ flowchart TD
 
 ### Ordine consigliato
 
-1. **LUM-01** per primo. Sblocca l’autonomia dell’organizzatore già nell’editor e non richiede lavoro sul voto.
-2. **LUM-02** ha già come base il manifest e l’attivazione del branch. Può procedere indipendentemente da C1a.
-3. **LUM-03** dipende da LUM-02. Senza l’elenco delle responsabilità non si possono contare le valutazioni mai iniziate.
+1. **LUM-20** prima degli altri lavori B3.4. Iniziare dal contratto dell’invito, dai dati minimi visibili e dalle prove di scadenza. La durata e l’eventuale email richiedono una decisione prima del relativo comportamento.
+2. **LUM-21** usa le risposte per fissare l’organico alla pubblicazione. Il manifest non esiste ancora.
+3. **LUM-02** collega i posti alle opere congelate e apre il voto alle condizioni previste. LUM-03 può quindi distinguere anche le valutazioni mai iniziate.
 
-La via diretta agli esiti è **02 → 03 → 10 → 14 → 15 → 17 → 18 → 19**. In parallelo servono C1a, la dichiarazione premi (16, prima del voto nel concorso), avanzamento, eccezioni e promemoria. LUM-09 è autonomo sul calendario esistente. Per LUM-10 provare dapprima un perimetro ordinario, negare casi non riconosciuti e ripetere i controlli quando si integrano 06–08. LUM-19 riunisce tutti i rami. Non occorre attendere B3.5 o il pilota.
+La via diretta agli esiti è **20 → 21 → 02 → 03 → 10 → 14 → 15 → 17 → 18 → 19**. In parallelo servono la dichiarazione premi (16, prima del voto nel concorso), avanzamento, eccezioni e promemoria. LUM-09 è autonomo sul calendario esistente. Per LUM-10 provare dapprima un perimetro ordinario, negare casi non riconosciuti e ripetere i controlli quando si integrano 06–08. LUM-19 riunisce tutti i rami. Non occorre attendere B3.5 o il pilota.
 
 ### Decisioni del proprietario
 
 - **D-01** precisione, arrotondamento e rappresentazione ufficiale delle medie. **D-02** gestione delle parità e degli eventuali spareggi. Servono per completare LUM-15. LUM-14 può confrontare le medie esatte e segnalare uguaglianze.
 - **D-03** precedenza e cumulabilità dei premi sovrapposti, per completare LUM-16 in quei casi. Si può preparare il caso singolo senza decidere le sovrapposizioni.
 - **D-04** eventuale transizione delle edizioni già attivate senza perimetro. Resta fuori dal primo percorso su nuove edizioni. Nessun recupero retroattivo implicito.
+- **D-05** durata degli inviti in bozza (72 ore è una proposta) e invio o meno di una email di invito. Separare da P-03 e P-04. **D-06** eventuale mandato anticipato per selezione o rilascio. Il percorso base mantiene le due autorizzazioni esplicite dopo le verifiche.
 
 ### Vincoli di accettazione comuni
 
@@ -137,8 +148,8 @@ Ogni scheda richiama [AGENTS.md](AGENTS.md). Per le operazioni protette provare 
 
 ### LUM-01
 
-**Configurare l’invio in bozza** · C1a · Priorità 1 · Pronto
-**Revisione** pronta · **Implementazione** pronta previa autorizzazione
+**Configurare l’invio in bozza** · C1a · Priorità 1 · Completato
+**Revisione** accettata · **Implementazione** pubblicata su `feature/jury-voting` (`71683cc`, correzione E2E `75dc5af`). Cinque E2E mirati superati localmente. [CI distinta](ROADMAP.md#evidenze-disponibili).
 
 **Risultato** — Il circolo pubblica entrambe le modalità dalla UI.
 
@@ -148,7 +159,7 @@ Ogni scheda richiama [AGENTS.md](AGENTS.md). Per le operazioni protette provare 
 
 **Bloccato da** — nessun predecessore.
 
-**Blocca** — [LUM-19](#lum-19) (manca la scelta della policy esclusivamente da UI).
+**Blocca** — [LUM-19](#lum-19) (prerequisito soddisfatto sul branch, da mantenere nel percorso completo).
 
 **Accettazione** — Una nuova bozza gratuita personalizzata riapre con invio attivo. Disattivandolo esplicitamente, l’editor chiarisce prima della pubblicazione che non ci saranno conferma né ricevuta definitiva. La seconda edizione segue il percorso precedente anche per la selezione. Edizioni già pubblicate e iscrizioni restano invariate.
 
@@ -156,24 +167,64 @@ Ogni scheda richiama [AGENTS.md](AGENTS.md). Per le operazioni protette provare 
 
 **Prima di iniziare** — UI · I. Verificare che il selettore usi la policy già supportata, senza ipotizzare migrazioni.
 
+### LUM-20
+
+**Invitare la giuria in bozza** · B3.4 · Priorità 2 · Pronto
+
+**Risultato** — L’organizzatore sceglie persone e sezioni in bozza. Ogni destinatario può accettare o rifiutare entro una scadenza visibile.
+
+**PRD e prove** — GI-01, AC-11.
+
+**Perimetro** — Editor, account, inviti e storico. Conservare il flusso esistente fuori dal nuovo percorso. Nessun incarico operativo prima della pubblicazione.
+
+**Bloccato da** — nessun predecessore per il contratto e le prove con scadenza esplicita.
+
+**Blocca** — [LUM-21](#lum-21) richiede risposte verificabili per sezione.
+
+**Accettazione** — Distinguere accettati, rifiutati, pendenti e scaduti. L’invitato vede solo i dati indispensabili. Cambiare sezione non trasferisce il consenso. Mostrare data, ora e fuso.
+
+**Prove previste** — Account diversi, più sezioni, doppia risposta, revoca, scadenza durante attesa, nessuna lettura della bozza, iscrizioni o immagini. Verificare isolamento anche dopo l’accettazione.
+
+**Prima di iniziare** — UI · I · D. Il primo passo isolabile è il contratto di visibilità con prove unitarie, senza database. Chiarire D-05 prima di fissare durata o canale aggiuntivo. Nessuna email implicita.
+
+### LUM-21
+
+**Fissare la giuria alla pubblicazione** · B3.4 · Priorità 2 · Bloccato
+
+**Risultato** — La pubblicazione registra insieme posti stabili e incarichi accettati per sezione.
+
+**PRD e prove** — ED-02, GI-01, GI-04, CO-01, AC-11.
+
+**Perimetro** — Anteprima nominativa riservata, conferma esplicita e annullabile nella pubblicazione, rispetto del bando, chiusura degli inviti esclusi. Nessun manifest richiesto.
+
+**Bloccato da** — [LUM-20](#lum-20) per lo stato degli inviti.
+
+**Blocca** — [LUM-02](#lum-02) richiede i posti pubblicati.
+
+**Accettazione** — Tizio e Caio accettano, Sempronio non risponde e scade. Solo con conferma e bando compatibile pubblicare due posti. Se ne servono tre, invitare un’altra persona. Nessuna riduzione automatica. Un ritiro successivo conserva il posto.
+
+**Prove previste** — Accettazione prima della pubblicazione invalida l’anteprima. Pubblicazione prima dell’accettazione impedisce l’ingresso tardivo. Provare cambio a parità di numero, scadenza, duplicato, rollback completo e tenant estraneo.
+
+**Prima di iniziare** — UI · I · D. Distinguere posto, account e incarico. Conservare organico e revisione del regolamento.
+
 ### LUM-02
 
-**Fissare posti e opere attese** · B3.4 · Priorità 2 · Pronto
-**Revisione** pronta · **Implementazione** pronta previa autorizzazione
+**Collegare posti e opere e aprire il voto** · B3.4 · Priorità 2 · Bloccato
+**Revisione** pronta · **Implementazione** bloccata da LUM-21
 
 **Risultato** — Per ogni sezione si conosce chi deve valutare cosa.
 
-**PRD e prove** — VO-01, CO-01, GI-01, GI-02, AC-04, AC-05, AC-06.
+**PRD e prove** — VO-01, CO-01, GI-01, GI-02, GI-03, GI-04, AC-04, AC-05, AC-06, AC-12.
 
-**Perimetro** — Gestione votazioni, manifest, incarichi, attivazione e persistenza del perimetro per nuove attivazioni personalizzate. Separare posto, persona e opera. Escludere transizioni di edizioni già attivate.
+**Perimetro** — Nuove edizioni personalizzate. Collegare i posti pubblicati al manifest dopo la chiusura delle iscrizioni. Tenere distinte regole, selezione, rilascio e calendario. Preservare le attivazioni storiche.
 
-**Bloccato da** — nessun predecessore.
+**Bloccato da** — [LUM-21](#lum-21) per l’organico vincolante.
 
 **Blocca** — [LUM-03](#lum-03) (mancano le coppie attese, comprese quelle senza riga voto), [LUM-06](#lum-06) (serve distinguere il posto ancora dovuto dalla persona revocata), [LUM-08](#lum-08) (occorre versionare il perimetro iniziale senza riscriverlo).
 
-**Accettazione** — Dieci posti su cento opere producono 1.000 coppie. Un portfolio vale una sola opera. Mostrare e fissare il perimetro coerente con le regole prima di ammettere voti. Una variazione concorrente invalida la conferma obsoleta. Nessuna attivazione automatica.
+**Accettazione** — 10 × 100 = 1.000 coppie anche senza voti. Portfolio di sei foto contato una volta. All’inizio o al ripristino dei requisiti entro la finestra, apertura automatica senza clic. Mostrare i blocchi e negare voti non autorizzati.
 
-**Prove previste** — Integrazione con sezioni diverse, posti vacanti, manifest incompatibile, doppia attivazione e rollback. Negare accessi tra tenant e verificare che una vecchia edizione non venga reinterpretata.
+**Prove previste** — AC-12, sezioni diverse, posto scoperto dopo pubblicazione senza riduzione, manifest incompatibile, mancato rilascio, doppio avvio idempotente, rollback, isolamento tenant, storico senza ricostruzioni.
 
 **Prima di iniziare** — UI · I · D. Verificare la compatibilità con le capability 30–31 e mantenere il comportamento delle edizioni attive prive di perimetro.
 
@@ -249,7 +300,7 @@ Ogni scheda richiama [AGENTS.md](AGENTS.md). Per le operazioni protette provare 
 
 **PRD e prove** — CO-04, VO-02, VO-03, AC-04, AC-06, AC-10.
 
-**Perimetro** — Estendere il flusso di revoca esistente con decisione motivata per incarico di sezione, provenienza e reinvito. Escludere la selezione discrezionale di singoli punteggi.
+**Perimetro** — Gestire il posto già dalla pubblicazione, anche prima del manifest. Estendere il flusso di revoca esistente con decisione motivata per incarico di sezione, provenienza e reinvito. Escludere la selezione discrezionale di singoli punteggi.
 
 **Bloccato da** — [LUM-02](#lum-02) (serve distinguere il posto ancora dovuto dalla persona revocata).
 
@@ -270,7 +321,7 @@ Ogni scheda richiama [AGENTS.md](AGENTS.md). Per le operazioni protette provare 
 
 **PRD e prove** — CO-03, CO-04, VO-01, VO-03, AC-06, AC-09.
 
-**Perimetro** — Regole prima dell’attivazione, trasferimento del posto, voto autorizzato per opera e storico. Nessuna sostituzione implicita tramite semplice invito.
+**Perimetro** — Regole prima della pubblicazione, trasferimento del posto, voto autorizzato per opera e storico. Nessuna sostituzione implicita tramite semplice invito.
 
 **Bloccato da** — [LUM-03](#lum-03) (serve verificare quali obblighi restano scoperti), [LUM-06](#lum-06) (il subentro deve preservare decisione, revoca e versioni del predecessore).
 
@@ -280,7 +331,7 @@ Ogni scheda richiama [AGENTS.md](AGENTS.md). Per le operazioni protette provare 
 
 **Prove previste** — Due scenari browser e SQL, subentri concatenati, due amministratori concorrenti, incarico incompatibile e comandi obsoleti. Verificare che il sostituto non legga punteggi precedenti. AC-06 con entrambe le politiche e i due ordini di registrazione descritti in LUM-10.
 
-**Prima di iniziare** — UI · I · D. Congelare la scelta prima dell’attivazione e verificare il caso di astensione del predecessore.
+**Prima di iniziare** — UI · I · D. Congelare la scelta prima della pubblicazione e verificare il caso di astensione del predecessore.
 
 ### LUM-08
 
@@ -301,7 +352,7 @@ Ogni scheda richiama [AGENTS.md](AGENTS.md). Per le operazioni protette provare 
 
 **Prove previste** — Integrazione e browser su doppia accettazione, autorizzazioni tra sezioni, aggiornamento concorrente e conservazione della base precedente.
 
-**Prima di iniziare** — UI · I · D. Verificare la scelta già fissata dall’organizzatore prima dell’attivazione.
+**Prima di iniziare** — UI · I · D. Verificare la scelta già fissata dall’organizzatore prima della pubblicazione. Mai riusare un invito escluso.
 
 ### LUM-09
 
@@ -329,11 +380,11 @@ Ogni scheda richiama [AGENTS.md](AGENTS.md). Per le operazioni protette provare 
 **Concludere il giudizio con verifica atomica** · B3.4 · Priorità 2 · Bloccato
 **Revisione** pronta · **Implementazione** bloccata dai predecessori
 
-**Risultato** — L’organizzatore fissa una base completa, privata e riproducibile.
+**Risultato** — Alla scadenza Lumio fissa automaticamente una base privata e riproducibile solo dopo verifica completa.
 
 **PRD e prove** — VO-04, CO-01, CO-02, CO-03, CO-04, CO-05, P-02, AC-05, AC-06, AC-10.
 
-**Perimetro** — Comando amministrativo, riepilogo essenziale degli impedimenti, verifica sotto lock, ricevuta e audit. Conservare la base e impedire riaperture ordinarie. Nessun calcolo di risultati.
+**Perimetro** — Controllo automatico idempotente alla scadenza, riepilogo essenziale degli impedimenti, verifica sotto lock, ricevuta e audit. Conservare la base e impedire riaperture ordinarie. Nessun calcolo di risultati.
 
 **Bloccato da** — [LUM-03](#lum-03) (la conclusione deve ricontrollare ogni coppia sul server).
 
@@ -371,7 +422,7 @@ Ogni scheda richiama [AGENTS.md](AGENTS.md). Per le operazioni protette provare 
 
 **Blocca** — [LUM-12](#lum-12) (servono scadenza e contenuto individuale aggiornati), [LUM-13](#lum-13) (serve il promemoria validato e identificato per il canale email).
 
-**Accettazione** — Per dieci giurati a 999/1.000, generare nove messaggi di completamento e uno con un’opera residua. A 24 ore dalla fine usare la scadenza dell’edizione. Per finestra breve attendere l’apertura. Per accettazione tardiva usare il primo istante utile. Rivalidare stato e incarichi prima dei tentativi.
+**Accettazione** — Per dieci giurati a 999/1.000, generare nove messaggi di completamento e uno con un’opera residua. A 24 ore dalla fine usare la scadenza dell’edizione. Per finestra breve attendere l’apertura. Per un subentro o un’aggiunta autorizzata usare il primo istante utile. Rivalidare stato e incarichi prima dei tentativi.
 
 **Prove previste** — Orologio controllato, cambio di fuso e ora legale, più sezioni, portfolio, astensione, ritiro e revoca. Simulare proroga dopo avviso, nuova finestra, due worker e retry. Nessun avviso in ritardo o doppio lavoro logico.
 
@@ -428,7 +479,7 @@ Ogni scheda richiama [AGENTS.md](AGENTS.md). Per le operazioni protette provare 
 
 **PRD e prove** — ES-01, CO-01, AC-07.
 
-**Perimetro** — Servizio di calcolo e anteprima privata per il metodo 1–5. Conservare somma e numerosità verificabili. Escludere scale aggiuntive, spareggi e arrotondamenti arbitrari.
+**Perimetro** — Servizio automatico di calcolo e anteprima privata per il metodo 1–5. Conservare somma e numerosità verificabili. Escludere scale aggiuntive, spareggi e arrotondamenti arbitrari.
 
 **Bloccato da** — [LUM-10](#lum-10) (senza base conclusa immutabile il risultato potrebbe cambiare).
 
@@ -449,7 +500,7 @@ Ogni scheda richiama [AGENTS.md](AGENTS.md). Per le operazioni protette provare 
 
 **PRD e prove** — ES-01, VO-04, AC-05, AC-07, AC-10.
 
-**Perimetro** — Verifica privata, presentazione dei valori ufficiali, atto amministrativo e audit. Escludere premi e pubblicazione.
+**Perimetro** — Verifica privata, presentazione dei valori ufficiali, registrazione definitiva distinta dal calcolo e audit. Escludere premi e pubblicazione.
 
 **Bloccato da** — [LUM-14](#lum-14) (serve una classifica riproducibile con base verificata), D-01 e D-02 (precisione e gestione delle parità ufficiali).
 
@@ -457,7 +508,7 @@ Ogni scheda richiama [AGENTS.md](AGENTS.md). Per le operazioni protette provare 
 
 **Accettazione** — Applicare solo le regole approvate per precisione e parità. Negare la finalizzazione a 999/1.000, su base cambiata o con decisione necessaria irrisolta. A parità di comando ottenere un unico esito privato, anche dopo un errore di notifica.
 
-**Prove previste** — Integrazione con transazioni concorrenti, valori periodici e parità decisiva. Browser su conferma e annullamento. Verificare audit, ripetibilità e invisibilità pubblica.
+**Prove previste** — Integrazione con transazioni concorrenti, valori periodici e parità decisiva. Verificare che il calcolo resti privato e non consenta scelte arbitrarie. Verificare audit, ripetibilità e invisibilità pubblica.
 
 **Prima di iniziare** — UI · I · D. D-01 e D-02 per il risultato ufficiale.
 
@@ -484,22 +535,22 @@ Ogni scheda richiama [AGENTS.md](AGENTS.md). Per le operazioni protette provare 
 
 ### LUM-17
 
-**Confermare le attribuzioni** · B4.2 · Priorità 4 · Bloccato
+**Verificare le attribuzioni** · B4.2 · Priorità 4 · Bloccato
 **Revisione** pronta · **Implementazione** bloccata dai predecessori
 
-**Risultato** — L’organizzatore verifica a quali opere spettano i premi principali.
+**Risultato** — Lumio applica le regole del bando senza scelta discrezionale del vincitore.
 
 **PRD e prove** — ES-02, ES-01, AC-07.
 
-**Perimetro** — Abbinamento privato tra risultati e premi, verifica e conferma auditata. Escludere premi speciali, assegnazioni discrezionali e pubblicazione.
+**Perimetro** — Abbinamento privato tra risultati e premi, applicazione verificabile e auditata del bando senza scelta del vincitore. Escludere premi speciali, assegnazioni discrezionali e pubblicazione.
 
 **Bloccato da** — [LUM-15](#lum-15) (servono posizioni ufficiali finalizzate), [LUM-16](#lum-16) (servono premi e criteri dichiarati prima del voto).
 
 **Blocca** — [LUM-18](#lum-18) (l’anteprima pubblicabile richiede i premi confermati).
 
-**Accettazione** — La prima opera riceve solo il premio previsto dopo conferma. Se una parità o una sovrapposizione non è risolta dal regolamento, non assegnare d’ufficio né scorrere automaticamente.
+**Accettazione** — La prima opera riceve solo il premio previsto in base alla posizione ufficiale. Se una parità o una sovrapposizione non è risolta dal regolamento, non assegnare d’ufficio né scorrere automaticamente.
 
-**Prove previste** — Prove di integrazione e browser su coincidenze, doppia conferma, ruoli e premi non applicabili. Nessuna esposizione pubblica dei vincitori.
+**Prove previste** — Prove di integrazione e browser su coincidenze, doppia elaborazione, ruoli e premi non applicabili. Nessuna esposizione pubblica dei vincitori.
 
 **Prima di iniziare** — UI · I · D. Consumare le decisioni già registrate, senza ridefinirle in fase di assegnazione.
 
@@ -531,17 +582,17 @@ Ogni scheda richiama [AGENTS.md](AGENTS.md). Per le operazioni protette provare 
 
 **Risultato** — Il circolo completa il percorso dalla bozza agli esiti senza interventi tecnici intermedi.
 
-**PRD e prove** — ED-01, ED-02, IS-01, IS-02, OP-01, GI-01, GI-02, GI-03, VO-01, VO-02, VO-03, VO-04, VO-05, ES-01, ES-02, ES-03, AC-01, AC-02, AC-03, AC-04, AC-05, AC-06, AC-07, AC-08, AC-09, AC-10.
+**PRD e prove** — ED-01, ED-02, IS-01, IS-02, OP-01, GI-01, GI-02, GI-03, GI-04, VO-01, VO-02, VO-03, VO-04, VO-05, ES-01, ES-02, ES-03, AC-01, AC-02, AC-03, AC-04, AC-05, AC-06, AC-07, AC-08, AC-09, AC-10, AC-11, AC-12.
 
 **Perimetro** — Percorso ordinario in una sola edizione dal circolo abilitato. In edizioni separate ripetere le alternative incompatibili. Escludere dati reali, configurazione tramite API o script e preparazione tecnica delle decisioni.
 
-**Bloccato da** — [LUM-01](#lum-01) (manca la scelta della policy esclusivamente da UI), [LUM-05](#lum-05) (manca la verifica amministrativa riservata dell’avanzamento), [LUM-07](#lum-07) (mancano le due varianti di subentro), [LUM-08](#lum-08) (manca la prova di estensione autorizzata del perimetro), [LUM-09](#lum-09) (manca l’avviso sulle conseguenze della riapertura), [LUM-12](#lum-12) (manca la prova del canale interno e del collegamento), [LUM-13](#lum-13) (manca la prova email isolata anche ad app chiusa), [LUM-18](#lum-18) (il percorso termina soltanto con gli esiti pubblici).
+**Bloccato da** — [LUM-01](#lum-01) (già soddisfatto, da riverificare nel verticale), [LUM-05](#lum-05) (manca la verifica amministrativa riservata dell’avanzamento), [LUM-07](#lum-07) (mancano le due varianti di subentro), [LUM-08](#lum-08) (manca la prova di estensione autorizzata del perimetro), [LUM-09](#lum-09) (manca l’avviso sulle conseguenze della riapertura), [LUM-12](#lum-12) (manca la prova del canale interno e del collegamento), [LUM-13](#lum-13) (manca la prova email isolata anche ad app chiusa), [LUM-18](#lum-18) (il percorso termina soltanto con gli esiti pubblici).
 
 **Blocca** — nessun altro ticket del primo concorso.
 
-**Accettazione** — Dalla UI creare e pubblicare, iscriversi, caricare, inviare, verificare ricevuta e blocchi, ammettere, invitare e accettare, congelare, preparare e rilasciare, confermare regole, attivare e votare. Verificare avvisi, conclusione, classifica, premi e pubblicazione. Provare anche un errore di consegna senza blocco del concorso.
+**Accettazione** — Creare, invitare in bozza, accettare e confermare la giuria alla pubblicazione. Iscriversi, caricare, inviare, verificare ricevuta e blocchi, ammettere, selezionare e congelare, preparare e rilasciare le copie, confermare le regole. Osservare apertura automatica, voto, promemoria, chiusura condizionata e calcolo privato. Verificare finalizzazione e premi determinati dal bando. Pubblicare manualmente e verificare da visitatore.
 
-**Prove previste** — Playwright con ruoli distinti, Mailpit e prove concorrenti di supporto per AC-01–AC-10. Verificare 999/1.000, rientro di chi aveva finito, portfolio, subentri, revoca, assenza di dati privati e osservazione finale da visitatore. Conservare evidenze sintetiche separate per scenario.
+**Prove previste** — Playwright con ruoli distinti, Mailpit e prove concorrenti di supporto per AC-01–AC-12. Verificare 999/1.000, rientro di chi aveva finito, portfolio, subentri, revoca, assenza di dati privati e osservazione finale da visitatore. Conservare evidenze sintetiche separate per scenario.
 
 **Prima di iniziare** — UI · I. Usare soltanto l’ambiente isolato autorizzato. Il completamento richiede entrambe le funzioni di avviso, non il successo di ogni recapito.
 
@@ -549,43 +600,46 @@ Ogni scheda richiama [AGENTS.md](AGENTS.md). Per le operazioni protette provare 
 
 I riferimenti rimandano al [PRD](PRD.md). Per le funzioni già disponibili indicano regressioni da proteggere. Le prove collegate sono pianificate. Per gli scenari trasversali ogni scheda verifica il proprio tratto, LUM-19 l’insieme.
 
-| Requisito, decisione o prova | Ticket                                                                                                                                                 |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| AC-01                        | [LUM-01](#lum-01), [LUM-19](#lum-19)                                                                                                                   |
-| AC-02                        | [LUM-01](#lum-01), [LUM-19](#lum-19)                                                                                                                   |
-| AC-03                        | [LUM-01](#lum-01), [LUM-19](#lum-19)                                                                                                                   |
-| AC-04                        | [LUM-02](#lum-02), [LUM-04](#lum-04), [LUM-06](#lum-06), [LUM-09](#lum-09), [LUM-19](#lum-19)                                                          |
-| AC-05                        | [LUM-02](#lum-02), [LUM-03](#lum-03), [LUM-04](#lum-04), [LUM-05](#lum-05), [LUM-09](#lum-09), [LUM-10](#lum-10), [LUM-15](#lum-15), [LUM-19](#lum-19) |
-| AC-06                        | [LUM-02](#lum-02), [LUM-03](#lum-03), [LUM-05](#lum-05), [LUM-06](#lum-06), [LUM-07](#lum-07), [LUM-08](#lum-08), [LUM-10](#lum-10), [LUM-19](#lum-19) |
-| AC-07                        | [LUM-14](#lum-14), [LUM-15](#lum-15), [LUM-16](#lum-16), [LUM-17](#lum-17), [LUM-18](#lum-18), [LUM-19](#lum-19)                                       |
-| AC-08                        | [LUM-01](#lum-01), [LUM-19](#lum-19)                                                                                                                   |
-| AC-09                        | [LUM-03](#lum-03), [LUM-04](#lum-04), [LUM-07](#lum-07), [LUM-08](#lum-08), [LUM-11](#lum-11), [LUM-12](#lum-12), [LUM-13](#lum-13), [LUM-19](#lum-19) |
-| AC-10                        | [LUM-06](#lum-06), [LUM-09](#lum-09), [LUM-10](#lum-10), [LUM-11](#lum-11), [LUM-12](#lum-12), [LUM-13](#lum-13), [LUM-15](#lum-15), [LUM-19](#lum-19) |
-| CO-01                        | [LUM-02](#lum-02), [LUM-03](#lum-03), [LUM-04](#lum-04), [LUM-05](#lum-05), [LUM-08](#lum-08), [LUM-10](#lum-10), [LUM-11](#lum-11), [LUM-14](#lum-14) |
-| CO-02                        | [LUM-03](#lum-03), [LUM-04](#lum-04), [LUM-05](#lum-05), [LUM-10](#lum-10), [LUM-11](#lum-11)                                                          |
-| CO-03                        | [LUM-07](#lum-07), [LUM-10](#lum-10)                                                                                                                   |
-| CO-04                        | [LUM-06](#lum-06), [LUM-07](#lum-07), [LUM-10](#lum-10), [LUM-11](#lum-11)                                                                             |
-| CO-05                        | [LUM-08](#lum-08), [LUM-10](#lum-10)                                                                                                                   |
-| ED-01                        | [LUM-01](#lum-01), [LUM-19](#lum-19)                                                                                                                   |
-| ED-02                        | [LUM-01](#lum-01), [LUM-16](#lum-16), [LUM-19](#lum-19)                                                                                                |
-| ES-01                        | [LUM-14](#lum-14), [LUM-15](#lum-15), [LUM-17](#lum-17), [LUM-19](#lum-19)                                                                             |
-| ES-02                        | [LUM-16](#lum-16), [LUM-17](#lum-17), [LUM-18](#lum-18), [LUM-19](#lum-19)                                                                             |
-| ES-03                        | [LUM-18](#lum-18), [LUM-19](#lum-19)                                                                                                                   |
-| GI-01                        | [LUM-02](#lum-02), [LUM-08](#lum-08), [LUM-09](#lum-09), [LUM-19](#lum-19)                                                                             |
-| GI-02                        | [LUM-02](#lum-02), [LUM-19](#lum-19)                                                                                                                   |
-| GI-03                        | [LUM-04](#lum-04), [LUM-19](#lum-19)                                                                                                                   |
-| IS-01                        | [LUM-01](#lum-01), [LUM-19](#lum-19)                                                                                                                   |
-| IS-02                        | [LUM-01](#lum-01), [LUM-19](#lum-19)                                                                                                                   |
-| OP-01                        | [LUM-01](#lum-01), [LUM-19](#lum-19)                                                                                                                   |
-| P-01                         | [LUM-01](#lum-01)                                                                                                                                      |
-| P-02                         | [LUM-09](#lum-09), [LUM-10](#lum-10)                                                                                                                   |
-| P-03                         | [LUM-11](#lum-11), [LUM-12](#lum-12), [LUM-13](#lum-13)                                                                                                |
-| P-04                         | [LUM-11](#lum-11), [LUM-12](#lum-12), [LUM-13](#lum-13)                                                                                                |
-| VO-01                        | [LUM-02](#lum-02), [LUM-07](#lum-07), [LUM-19](#lum-19)                                                                                                |
-| VO-02                        | [LUM-04](#lum-04), [LUM-06](#lum-06), [LUM-09](#lum-09), [LUM-19](#lum-19)                                                                             |
-| VO-03                        | [LUM-03](#lum-03), [LUM-04](#lum-04), [LUM-05](#lum-05), [LUM-06](#lum-06), [LUM-07](#lum-07), [LUM-12](#lum-12), [LUM-19](#lum-19)                    |
-| VO-04                        | [LUM-10](#lum-10), [LUM-15](#lum-15), [LUM-19](#lum-19)                                                                                                |
-| VO-05                        | [LUM-11](#lum-11), [LUM-12](#lum-12), [LUM-13](#lum-13), [LUM-19](#lum-19)                                                                             |
+| Requisito, decisione o prova | Ticket                                                                                                                                                                    |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AC-01                        | [LUM-01](#lum-01), [LUM-19](#lum-19)                                                                                                                                      |
+| AC-02                        | [LUM-01](#lum-01), [LUM-19](#lum-19)                                                                                                                                      |
+| AC-03                        | [LUM-01](#lum-01), [LUM-19](#lum-19)                                                                                                                                      |
+| AC-04                        | [LUM-02](#lum-02), [LUM-04](#lum-04), [LUM-06](#lum-06), [LUM-09](#lum-09), [LUM-19](#lum-19)                                                                             |
+| AC-05                        | [LUM-02](#lum-02), [LUM-03](#lum-03), [LUM-04](#lum-04), [LUM-05](#lum-05), [LUM-09](#lum-09), [LUM-10](#lum-10), [LUM-15](#lum-15), [LUM-19](#lum-19)                    |
+| AC-06                        | [LUM-02](#lum-02), [LUM-03](#lum-03), [LUM-05](#lum-05), [LUM-06](#lum-06), [LUM-07](#lum-07), [LUM-08](#lum-08), [LUM-10](#lum-10), [LUM-19](#lum-19)                    |
+| AC-07                        | [LUM-14](#lum-14), [LUM-15](#lum-15), [LUM-16](#lum-16), [LUM-17](#lum-17), [LUM-18](#lum-18), [LUM-19](#lum-19)                                                          |
+| AC-08                        | [LUM-01](#lum-01), [LUM-19](#lum-19)                                                                                                                                      |
+| AC-09                        | [LUM-03](#lum-03), [LUM-04](#lum-04), [LUM-07](#lum-07), [LUM-08](#lum-08), [LUM-11](#lum-11), [LUM-12](#lum-12), [LUM-13](#lum-13), [LUM-19](#lum-19)                    |
+| AC-10                        | [LUM-06](#lum-06), [LUM-09](#lum-09), [LUM-10](#lum-10), [LUM-11](#lum-11), [LUM-12](#lum-12), [LUM-13](#lum-13), [LUM-15](#lum-15), [LUM-19](#lum-19)                    |
+| AC-11                        | [LUM-20](#lum-20), [LUM-21](#lum-21), [LUM-19](#lum-19)                                                                                                                   |
+| AC-12                        | [LUM-02](#lum-02), [LUM-19](#lum-19)                                                                                                                                      |
+| CO-01                        | [LUM-21](#lum-21), [LUM-02](#lum-02), [LUM-03](#lum-03), [LUM-04](#lum-04), [LUM-05](#lum-05), [LUM-08](#lum-08), [LUM-10](#lum-10), [LUM-11](#lum-11), [LUM-14](#lum-14) |
+| CO-02                        | [LUM-03](#lum-03), [LUM-04](#lum-04), [LUM-05](#lum-05), [LUM-10](#lum-10), [LUM-11](#lum-11)                                                                             |
+| CO-03                        | [LUM-07](#lum-07), [LUM-10](#lum-10)                                                                                                                                      |
+| CO-04                        | [LUM-06](#lum-06), [LUM-07](#lum-07), [LUM-10](#lum-10), [LUM-11](#lum-11)                                                                                                |
+| CO-05                        | [LUM-08](#lum-08), [LUM-10](#lum-10)                                                                                                                                      |
+| ED-01                        | [LUM-01](#lum-01), [LUM-19](#lum-19)                                                                                                                                      |
+| ED-02                        | [LUM-01](#lum-01), [LUM-21](#lum-21), [LUM-16](#lum-16), [LUM-19](#lum-19)                                                                                                |
+| ES-01                        | [LUM-14](#lum-14), [LUM-15](#lum-15), [LUM-17](#lum-17), [LUM-19](#lum-19)                                                                                                |
+| ES-02                        | [LUM-16](#lum-16), [LUM-17](#lum-17), [LUM-18](#lum-18), [LUM-19](#lum-19)                                                                                                |
+| ES-03                        | [LUM-18](#lum-18), [LUM-19](#lum-19)                                                                                                                                      |
+| GI-01                        | [LUM-20](#lum-20), [LUM-21](#lum-21), [LUM-02](#lum-02), [LUM-08](#lum-08), [LUM-09](#lum-09), [LUM-19](#lum-19)                                                          |
+| GI-02                        | [LUM-02](#lum-02), [LUM-19](#lum-19)                                                                                                                                      |
+| GI-03                        | [LUM-02](#lum-02), [LUM-04](#lum-04), [LUM-19](#lum-19)                                                                                                                   |
+| GI-04                        | [LUM-21](#lum-21), [LUM-02](#lum-02), [LUM-19](#lum-19)                                                                                                                   |
+| IS-01                        | [LUM-01](#lum-01), [LUM-19](#lum-19)                                                                                                                                      |
+| IS-02                        | [LUM-01](#lum-01), [LUM-19](#lum-19)                                                                                                                                      |
+| OP-01                        | [LUM-01](#lum-01), [LUM-19](#lum-19)                                                                                                                                      |
+| P-01                         | [LUM-01](#lum-01)                                                                                                                                                         |
+| P-02                         | [LUM-09](#lum-09), [LUM-10](#lum-10)                                                                                                                                      |
+| P-03                         | [LUM-11](#lum-11), [LUM-12](#lum-12), [LUM-13](#lum-13)                                                                                                                   |
+| P-04                         | [LUM-11](#lum-11), [LUM-12](#lum-12), [LUM-13](#lum-13)                                                                                                                   |
+| VO-01                        | [LUM-02](#lum-02), [LUM-07](#lum-07), [LUM-19](#lum-19)                                                                                                                   |
+| VO-02                        | [LUM-04](#lum-04), [LUM-06](#lum-06), [LUM-09](#lum-09), [LUM-19](#lum-19)                                                                                                |
+| VO-03                        | [LUM-03](#lum-03), [LUM-04](#lum-04), [LUM-05](#lum-05), [LUM-06](#lum-06), [LUM-07](#lum-07), [LUM-12](#lum-12), [LUM-19](#lum-19)                                       |
+| VO-04                        | [LUM-10](#lum-10), [LUM-15](#lum-15), [LUM-19](#lum-19)                                                                                                                   |
+| VO-05                        | [LUM-11](#lum-11), [LUM-12](#lum-12), [LUM-13](#lum-13), [LUM-19](#lum-19)                                                                                                |
 
 **Lacune nelle prove del PRD.** AC-06 esemplifica il subentro e l’aggiunta, ma occorre anche provare il reinvito a parità di valore (06) e i subentri successivi (07). AC-07 copre medie intere e un premio. Integrare frazioni, parità e premi concorrenti dopo D-01–03. AC-10 richiede una prova controllata dei tempi e dei retry oltre al browser. Per D-04 servirà un caso storico separato se si decide di migrare le edizioni attive.
 

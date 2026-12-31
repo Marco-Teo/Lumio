@@ -295,7 +295,7 @@ conferma ricevuta. Non cambia identificativi, voto o pipeline.
 ### Direzione futura, non implementata
 
 [B3.4.0](JURY-VOTING-B3.4.md) prevede per B3.4 avanzamento personale e
-amministrativo, gestione delle eccezioni e conclusione esplicita dopo la
+amministrativo, gestione delle eccezioni e chiusura condizionata alla
 scadenza. Nei concorsi personalizzati ogni giurato deve valutare tutte le
 opere assegnate. Può saltarle e tornarci nella finestra autorizzata.
 L'organizzatore vede chi deve finire e quante valutazioni mancano, senza
@@ -305,7 +305,7 @@ Nessun quorum configurabile. Ogni posto deve fornire esattamente un
 punteggio valido per opera, portfolio compresi. L'astensione oggi salvabile
 e il ritiro lasciano l'obbligo aperto (rettifica D3a). Anche una sola mancanza
 blocca conclusione e finalizzazione. Conservare i voti validi senza eliminare
-opere o posti. Prima dell'attivazione si sceglie fra conservare i voti validi
+opere o posti. Prima della pubblicazione si sceglie fra conservare i voti validi
 del predecessore e rivalutare tutto, preservando provenienza e storico.
 La riapertura generale esplicita (P-02) conserva i voti e non ripristina
 incarichi revocati. Occorre avvisare che anche chi ha terminato potrà
@@ -315,13 +315,15 @@ P-03 e P-04 approvate, ancora da implementare. Notifica interna ed email operati
 Il contratto attuale resta 1–5. Un reinvito oggi non certifica come nuova
 espressione un comando senza variazione.
 
-B3.5 riguarda scale e criteri. B4.1 riguarda calcolo, classifiche private
+Per le nuove edizioni personalizzate il piano sostituisce il secondo clic di attivazione con l’apertura automatica entro il calendario, subordinata a regole confermate, accessi validi e rilascio esplicito. Inviti in bozza, posti fissati alla pubblicazione dell’edizione, opere congelate solo dopo la chiusura delle iscrizioni. Alla scadenza Lumio chiude soltanto se tutti i controlli riescono e calcola automaticamente in privato. Nessuna conversione retroattiva del flusso B3.3.1.
+
+B3.5 riguarda scale e criteri. Pianificare 0–5 e 0–10 senza bloccare il collaudo 1–5. Lo zero espresso sarà valido, distinto da assenza, astensione e ritiro. B4.1 riguarda calcolo, classifiche private
 e finalizzazione, B4.2 i premi e B4.3 la pubblicazione manuale separata.
 I profili versionati [Patrocinio e Raccomandazione FIAF](FIAF-2027.md) e
 alcuni controlli sulle edizioni esistono già. Giuria, risultati, premi e
 pubblicazione degli esiti richiedono verifiche dedicate sulle fonti applicabili.
 Nessuna estensione automatica delle regole personalizzate o attestazione di conformità.
-C1a conserva la priorità indicata nella [roadmap](ROADMAP.md).
+C1a è implementato sul branch. Vedi la [roadmap](ROADMAP.md).
 Modern Gold Signature, visualizzatore neutro e pipeline restano invariati.
 
 ## Verifica e distribuzione

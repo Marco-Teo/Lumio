@@ -1,8 +1,8 @@
 # B3.4.0 — Avanzamento della giuria, conclusione e risultati
 
-**Direzione funzionale approvata · solo progettazione.** Riferimento locale
+**Direzione funzionale approvata · solo progettazione.** Riferimento storico del voto sul branch
 `feature/jury-voting`, commit `af2e44e923b6f8d1d8676d1ed3a8825df7869ece`.
-I 545 test e i 31 checksum appartengono al checkpoint precedente. Nessuna
+La pianificazione aggiornata parte da `75dc5af`. I 545 test e i 31 checksum appartengono al checkpoint precedente. Nessuna
 funzionalità descritta come proposta è stata implementata o collaudata.
 
 ## 1. Decisioni approvate e confini
@@ -19,11 +19,11 @@ modificarlo, astenersi esplicitamente o ritirarlo nella finestra autorizzata.
 - La revoca interrompe l'accesso e conserva lo storico. Le valutazioni
   precedenti richiedono una decisione amministrativa esplicita, conforme al
   regolamento e registrata. Nessuna inclusione o esclusione automatica.
-- La scadenza ferma il voto. La conclusione richiede un atto amministrativo.
+- Alla scadenza Lumio ferma il voto, verifica gli obblighi e chiude automaticamente il giudizio solo se tutti i controlli riescono.
   Nessuna riapertura ordinaria dopo conclusione o finalizzazione.
 - Pubblicazione sempre manuale e separata. Il disegno dei risultati e dei
   premi è futuro. Calcolo per criteri e spareggi restano da approvare. Nessuna regola
-  federale presunta. C1a mantiene la posizione in [ROADMAP.md](ROADMAP.md).
+  federale presunta. C1a è sul branch, vedi [ROADMAP.md](ROADMAP.md).
 
 ### Dal Prompt 47 alla revisione del Prompt 48 e alla decisione finale
 
@@ -33,7 +33,7 @@ i due temi indicati, senza attribuire loro altre decisioni.
 
 | Tema                       | Direzione funzionale per il futuro                                                                                                                                                     |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Confermato (D1, D8–D9)     | Opera come unità, posto distinto dalla persona, storico e perimetro verificabili, conclusione esplicita, base immutabile e pubblicazione separata.                                     |
+| Confermato (D1, D8–D9)     | Opera come unità, posto distinto dalla persona, storico e perimetro verificabili, chiusura automatica condizionata, base immutabile e pubblicazione separata.                          |
 | Configurabile (D2, D5–D7)  | Organico e sezioni, sostituzione A o B, aggiunte tardive, metodi e premi supportati dal profilo.                                                                                       |
 | Sostituito (D2a, D3a, D4b) | Ammessi entrambi i tipi di subentro. Nei personalizzati solo il punteggio valido completa l'obbligo. Vietato concludere con mancanze o scartare gli incarichi incompleti per chiudere. |
 | Rinviato (D8–D10)          | Finalizzazione in B4.1. Da validare la transizione delle edizioni già attive, le formule per criteri, le parità e le regole di premiazione.                                            |
@@ -71,31 +71,24 @@ giurato usare solo i riferimenti anonimi già autorizzati. Un account non può
 coprire due posti per la stessa opera. Un posto non può produrre due contributi
 per la stessa opera. Due sezioni dello stesso giurato hanno obblighi distinti.
 
-### Quando fissare il perimetro
+### Due momenti distinti per il perimetro (D1 aggiornato)
 
-| Alternativa                                            | Vantaggio                                                                        | Costo e compatibilità                                                                                                       |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Alla conferma delle regole                             | Elenco noto subito                                                               | Può precedere accettazioni e rilascio. Richiede gestione anticipata dei cambi.                                              |
-| All'attivazione                                        | Un passaggio in meno                                                             | Se anticipata, esclude accettazioni ancora previste. Richiede un controllo aggiuntivo sul comando esistente.                |
-| Atto esplicito dopo la conferma ed entro l'attivazione | L'organizzatore verifica sezioni, posti scoperti e incarichi prima di impegnarsi | Passaggio aggiuntivo. Se cambiano gli incarichi prima dell'attivazione occorre riconciliare il perimetro.                   |
-| All'apertura o al primo voto                           | Consente accettazioni tardive                                                    | Il primo voto può arrivare tardi o mai. Servono un confine temporale autorevole e una barriera comune a tutte le scritture. |
+**In bozza.** L’organizzatore invita per sezione. Mostrare sempre la scadenza. La persona può accettare o rifiutare senza vedere contenuti riservati della bozza, iscrizioni o immagini. Le 72 ore attuali sono una proposta per il nuovo percorso. L’eventuale email di invito è da confermare e resta distinta dai promemoria già approvati.
 
-**Raccomandazione D1.** Nel percorso ordinario l'organizzatore sceglie i
-giurati, attende le accettazioni e attiva il voto. Mostrare l'organico
-nel riepilogo di attivazione. Registrare internamente la prima versione
-del perimetro nello stesso atto, con controllo delle variazioni rispetto
-all'anteprima. Conservare separata la conferma delle regole. Un profilo
-che richieda un elenco fissato prima può anticipare questo passaggio.
-Evidenziare i posti scoperti e verificare la coerenza degli incarichi.
+**Alla pubblicazione dell’edizione.** Mostrare per sezione accettazioni, rifiuti, risposte pendenti e inviti scaduti. L’organizzatore può invitare altre persone o confermare esplicitamente la composizione effettiva compatibile con il bando. Registrare insieme alla pubblicazione i posti e i relativi incarichi accettati. Vietata ogni riduzione tacita. Una risposta concorrente invalida il riepilogo superato. Gli inviti esclusi non possono più aggiungere nessuno.
 
-| Evento                                   | Trattamento proposto dopo il congelamento                                                                                                                                               |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Invito pendente, scaduto o mai accettato | Nessun voto autorizzato. Un posto previsto e ancora vacante resta scoperto.                                                                                                             |
-| Incarico accettato, nessun accesso       | Tutte le sue opere restano attese.                                                                                                                                                      |
-| Aggiunta tardiva                         | Solo se prevista dal regolamento, motivata, versionata e applicata all'intera sezione. Aumenta gli obblighi anche per le opere già valutate. Altrimenti vietarla per il voto ufficiale. |
-| Revoca o incompatibilità sopravvenuta    | Accesso negato. Conservare il posto e segnalare l'impedimento. Sospendere la decisione sui contributi interessati.                                                                      |
-| Sostituzione                             | Applicare la politica A o B fissata prima dell'attivazione, con atto esplicito sul posto interessato.                                                                                   |
-| Reinvito                                 | Stesso account e nuovo incarico. Conservare i contributi inclusi, richiedere una nuova espressione per quelli esclusi se nuovamente dovuti.                                             |
+Tizio e Caio accettano, Sempronio non risponde entro il termine. Con conferma e regolamento compatibile si fissano due posti. Se il bando richiede tre persone, attendere un’altra accettazione. Se dopo la pubblicazione Caio lascia, il secondo posto resta dovuto anche prima del manifest. Applicare la politica di sostituzione del §7. Una nuova aggiunta richiede la procedura autorizzata per tutta la sezione.
+
+**Dopo la chiusura delle iscrizioni.** Solo ora si fissano opere idonee e revisioni esatte. Incrociare il manifest con i posti pubblicati per sezione. L’apertura non ridefinisce la giuria. Questa sequenza sostituisce la proposta di fissare tutto all’attivazione del Prompt 61.
+
+| Evento                                     | Trattamento proposto dopo il congelamento                                                                                                                                               |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Invito fuori dalla composizione pubblicata | Nessun posto e nessun ingresso tardivo tramite quel vecchio invito. Un posto pubblicato e poi rimasto vacante resta dovuto.                                                             |
+| Incarico accettato, nessun accesso         | Tutte le sue opere restano attese.                                                                                                                                                      |
+| Aggiunta tardiva                           | Solo se prevista dal regolamento, motivata, versionata e applicata all'intera sezione. Aumenta gli obblighi anche per le opere già valutate. Altrimenti vietarla per il voto ufficiale. |
+| Revoca o incompatibilità sopravvenuta      | Accesso negato. Conservare il posto e segnalare l'impedimento. Sospendere la decisione sui contributi interessati.                                                                      |
+| Sostituzione                               | Applicare la politica A o B fissata prima della pubblicazione, con atto esplicito sul posto interessato.                                                                                |
+| Reinvito                                   | Stesso account e nuovo incarico. Conservare i contributi inclusi, richiedere una nuova espressione per quelli esclusi se nuovamente dovuti.                                             |
 
 **Vincolo tecnico.** Un incarico oggi abilita la sezione. In futuro la
 capability deve verificare anche la responsabilità sulla singola opera
@@ -163,7 +156,7 @@ anche questi obblighi passano al sostituto. Lo storico resta integro.
 
 ## 6. Conclusione e classifica dei concorsi personalizzati (D4–D6)
 
-Alla scadenza si ferma il voto. L'organizzatore può concludere esplicitamente
+Alla scadenza si ferma il voto. Lumio chiude automaticamente il giudizio
 solo quando ogni coppia prevista di posto e opera ha esattamente un punteggio
 numerico valido. Verificare ogni coppia sul server e la corrispondenza N=E
 per opera, sezione ed edizione. Il totale da solo potrebbe nascondere un
@@ -178,7 +171,7 @@ generale esplicita prima della conclusione (§8). In assenza di una soluzione am
 il giudizio resta sospeso. Restano necessari i controlli di autorizzazione,
 integrità, anonimato e risoluzione delle decisioni amministrative.
 
-B4.1 calcolerà la classifica privata soltanto sulla base conclusa e completa.
+B4.1 calcolerà automaticamente la classifica privata soltanto sulla base conclusa e completa.
 Ordinare le opere per media aritmetica decrescente dei punteggi validi,
 mostrando anche il numero di contributi. Un solo voto basta esclusivamente
 se era previsto un unico posto per quell'opera. Nessuna classifica parziale.
@@ -189,16 +182,16 @@ Per le schede future una persona contribuisce una sola volta per opera e
 posto, indipendentemente dal numero dei criteri. La formula che combina
 i criteri richiede una decisione separata. Per i profili FIAF vale il §13.
 
-Fissare la politica prima dell'attivazione, con versione, riferimento al
-regolamento, conferma esplicita e audit. Raccomando un allegato immutabile
-alle regole 30, senza riscriverle. Vincolare anche proroghe, sostituzioni,
+Fissare la politica prima della pubblicazione dell’edizione, con versione, riferimento al
+regolamento, conferma esplicita e audit. Collegarla in seguito alle regole
+del manifest senza riscrivere la composizione. Vincolare anche proroghe, sostituzioni,
 gestione delle eccezioni e relativi controlli. Vietare cambi di profilo dopo
-l'attivazione o se esistono valutazioni. Nessun accesso ai risultati per
+la pubblicazione dell’edizione o se esistono valutazioni. Nessun accesso ai risultati per
 scegliere come concludere.
 
 ## 7. Revoche, subentri e riservatezza (D2, D7)
 
-### Due politiche scelte prima dell'attivazione
+### Due politiche scelte prima della pubblicazione
 
 | Politica            | Atto di sostituzione                                                                | Obblighi e conteggi                                                                                                    |
 | ------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -264,36 +257,25 @@ recuperare la versione esclusa come risposta valida per semplice reinvito.
 
 ## 8. Ciclo di vita e concorrenza (D5, D8–D9)
 
-Schema proposto per un'edizione. Il rilascio delle fotografie è indipendente
-dalla conferma ed è già necessario all'attivazione.
+Percorso approvato per le nuove edizioni personalizzate. Il ramo operativo B3.3.1 descritto al §2 continua a richiedere attivazione amministrativa.
 
 ```text
-Manifest congelato compatibile → Regole confermate
-      + rilascio + calendario valido + politica e perimetro approvati
-      → Attivazione esplicita
-          → In attesa dell'inizio → Finestra aperta
-          → Finestra aperta direttamente se già iniziata
-Finestra aperta → Scadenza → Finestra terminata → Verifiche amministrative
-      ↑                                                 │
-      └──── riapertura autorizzata, anche differita ─────┤
-                                                        ↓
-                condizioni verificate + conclusione esplicita
-                                                        ↓
-                                              Giudizio concluso
-                                                        ↓
-                                   Calcolo privato e verifica (B4.1)
-                                                        ↓
-                                    Risultati finalizzati (B4.1)
-                                                        ↓
-                                   Conferma dei premi (B4.2)
-                                                        ↓
-                               Pubblicazione manuale (B4.3)
+Inviti in bozza → Conferma della giuria nella pubblicazione dell’edizione
+→ Chiusura iscrizioni → Opere idonee selezionate e manifest congelato
+→ Regole compatibili confermate + copie pronte e rilascio autorizzato
+→ Apertura automatica entro la finestra se tutti i requisiti sono soddisfatti
+→ Scadenza e verifica di ogni obbligo
+  ├─ Mancanze → Giudizio sospeso → Risoluzione e, se serve, riapertura generale
+  └─ Controlli superati → Giudizio chiuso → Classifica automatica privata
+→ Finalizzazione distinta → Premi secondo bando → Pubblicazione manuale
 ```
 
-Il tempo è una dimensione indipendente. Anche un calendario aperto con
-regole inattive non consente voti. Le verifiche sono una vista ricalcolabile,
-senza creare una chiusura implicita. Una finestra scaduta senza attivazione
-non produce un giudizio. Conclusione dell'edizione e archiviazione restano
+All’inizio della finestra verificare al server calendario, metodo, responsabilità,
+manifest, regole e rilascio. Segnalare all’organizzatore i requisiti mancanti.
+Se vengono soddisfatti entro la finestra, aprire senza altro comando.
+Nessun accesso anticipato o dopo la fine. Verificare sempre sessione, MFA,
+incarico, sezione e compatibilità individuali. Una finestra trascorsa senza
+apertura non produce un giudizio. Conclusione dell’edizione e archiviazione restano
 distinte dalla conclusione del giudizio.
 
 - **Prima della fine.** Consentire una proroga motivata entro i limiti fissati,
@@ -308,10 +290,10 @@ distinte dalla conclusione del giudizio.
   Nessun incarico revocato viene ripristinato.
   Nuova versione calendario, motivazione, stessi obblighi e regole, precedenti
   verifiche invalidate. Se l'inizio è futuro, attendere la nuova apertura.
-- **Conclusione proposta.** Solo dopo la scadenza, per l'intera edizione.
+- **Chiusura automatica condizionata.** Solo alla scadenza, per l’intera edizione.
   Ricalcolare le condizioni del §6 sotto lock e rifiutare ogni mancanza
   nei personalizzati. Fissare atomicamente regole, perimetro, calendario,
-  decisioni e versioni dei contributi. Salvare esito, motivazione se necessaria, autore,
+  decisioni e versioni dei contributi. Salvare esito, causa, identità del processo,
   tempo, ricevuta, audit e `concludedAt` nella stessa transazione.
 - **Finalizzazione futura B4.1.** Calcolare in privato dalla base chiusa
   in B3.4. Verificare regole e input, fissare insieme snapshot definitivo,
@@ -388,7 +370,7 @@ operativi i percorsi precedenti. Nessuna riscrittura delle migrazioni 1–31.
   attesa, idempotenza, errori privi di dettagli interni e risposte no-store.
   Nessun accesso del giurato alle valutazioni altrui o dell'organizzatore ai
   valori individuali. Nessun ritorno a originali o nuove esposizioni di immagini.
-- Edizioni senza regole: nessuna attivazione automatica. Regole confermate ma
+- Edizioni storiche senza regole: nessuna attivazione automatica retroattiva. Regole confermate ma
   inattive: valutare un allegato esplicito compatibile prima dell'attivazione.
   Già attive senza politica: preservare il voto B3 e bloccare l'applicazione
   retroattiva del nuovo processo fino a decisione dedicata. Non ricostruire
@@ -397,7 +379,9 @@ operativi i percorsi precedenti. Nessuna riscrittura delle migrazioni 1–31.
 
 ## 10. Esperienza futura, senza modifiche grafiche
 
-**Organizzatore.** Durante le votazioni mostrare l'istante di osservazione,
+**Organizzatore.** Prima dell’apertura indicare per sezione quale requisito manca e come risolverlo, ad esempio un posto scoperto, copie non pronte, rilascio da autorizzare o calendario incompatibile. Un invito ancora pendente fuori dall’organico pubblicato non è un posto scoperto.
+
+Durante le votazioni mostrare l'istante di osservazione,
 chi deve ancora finire e quante valutazioni mancano per incarico e sezione.
 Distinguere astensioni e interventi richiesti. Indicare chi deve completare
 il lavoro e gli eventuali posti scoperti. In presenza di mancanze impedire
@@ -440,7 +424,7 @@ si considera una sezione con cinque posti e una sola opera, salvo indicazione.
 
 | Caso                             | Dato certo e scelta residua                                                                                                                                                  |
 | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cinque completi                  | Cinque contributi numerici, N=E=5. Se tutti i requisiti sono soddisfatti si può proporre la conclusione esplicita. Mai automatica.                                           |
+| Cinque completi                  | Cinque contributi numerici, N=E=5. Alla scadenza con tutti i controlli superati chiudere e calcolare in privato.                                                             |
 | Uno incompleto                   | N=4, M=1. Conservare i quattro punteggi e bloccare la conclusione.                                                                                                           |
 | Quattro punteggi e un'astensione | N=4, A=1. Completezza 4/5. Manca un punteggio.                                                                                                                               |
 | Sole astensioni                  | A=5, N=0. Mancano cinque punteggi. Nessuna conclusione o classifica.                                                                                                         |
@@ -469,19 +453,14 @@ Solo in una fase autorizzata, con dati sintetici e ambienti isolati del progetto
 
 ## 13. Configurazione progressiva per l'organizzatore
 
-**Concorso personalizzato.** Percorso breve con sezioni, numero di giurati,
-inviti, metodo e riepilogo delle eccezioni. Suggerire il
-metodo complessivo 1–5 già disponibile. Per un nuovo concorso ordinario
-proporre la stessa politica per tutte le sezioni, aggiunte tardive disattivate
-e nessuna deroga implicita. Spiegare l'effetto con un esempio basato sul
-numero dei posti. Chiedere di confermare le condizioni effettive prima
-dell'attivazione, senza chiedere all'organizzatore di configurare versioni,
-lock o identificativi. Mostrare solo opzioni operative.
+**Concorso personalizzato.** Preparare in bozza sezioni, inviti, date, metodo 1–5, politiche A/B, eventuali aggiunte ammesse e regole dei premi. Confermare la composizione nella pubblicazione. Non richiedere di riconfermarla per aprire il voto.
+
+Restano esplicite l’ammissione amministrativa, la selezione delle opere effettive dopo la chiusura e l’autorizzazione al rilascio delle copie anonime. Si possono anticipare calendario e criteri e automatizzare preparazione tecnica, controlli, apertura condizionata e calcolo. Una preferenza «tutte le idonee» può al più preparare una proposta da verificare. Un mandato in bianco in bozza non soddisfa [AGENTS.md](AGENTS.md#anonimato-e-accesso-della-giuria). Qualunque delega futura richiede decisione separata e revisione delle istruzioni. Conservare la conferma delle regole effettivamente associate al manifest.
 
 **Avanzate.** Per le future funzioni supportate, aprire su richiesta criteri,
 scale, differenze per sezione, sostituzioni, aggiunte, classifiche, premi e
 cumulabilità. Verificare la coerenza con le regole già pubblicate. Se il
-bando le ha già fissate, l'attivazione può soltanto confermarle. Conservare
+bando le ha già fissate, l’apertura deve rispettarle. Conservare
 per l'edizione la versione risolta di tutte le scelte, compresi i valori
 predefiniti. Aggiornare un modello riutilizzabile non aggiorna le edizioni.
 
@@ -512,8 +491,10 @@ precedenti del posto, confronti, pesi tecnici superflui o identità altrui.
 
 ### B3.5 — Valutazione complessiva o per criteri
 
-Mantenere intatto `score-1-5-v1`. Prevedere contratti separati per la
-scala complessiva 1–10 e per una scheda con più criteri. Le opzioni
+Mantenere intatto `score-1-5-v1`. Pianificare 0–5 e 0–10 in contratti versionati
+separati. Zero espresso è valido e partecipa alla media, distinto da voto mancante,
+astensione e ritiro. Mai reinterpretare 1–10 o tradurre uno stato in zero. Provare
+estremi, assenza, conteggi e medie su ciascuna scala dopo il primo collaudo 1–5. Le opzioni
 `yes-no`, `admission`, `shortlist` e `ranking` restano previste e inattive.
 Nessuna reinterpretazione di manifest o voti esistenti.
 
@@ -589,8 +570,7 @@ Questi esempi descrivono funzioni future. Oggi è operativo soltanto
   mancante durante la finestra. L'organizzatore vede chi deve terminare,
   senza conoscere i punteggi. Alla scadenza non può concludere né finalizzare.
 - **1.000/1.000.** Con un punteggio valido per ciascuna coppia posto–opera,
-  dopo la scadenza e superati gli altri controlli, l'organizzatore può
-  concludere esplicitamente. Nessun automatismo di finalizzazione o pubblicazione.
+  alla scadenza e superati gli altri controlli, Lumio chiude e calcola in privato. Finalizzazione distinta e pubblicazione soltanto manuale.
 - **Per criteri.** Tre giurati valutano un portfolio di sei foto per
   composizione, colore e originalità. Occorrono tre schede complete con
   nove valori totali. Il premio colore riusa il criterio senza richiamare la giuria.

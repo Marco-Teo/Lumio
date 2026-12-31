@@ -2,10 +2,8 @@
 
 Questa mappa collega i requisiti del [PRD](PRD.md) ai componenti esistenti.
 La [roadmap](ROADMAP.md) conserva le priorità. Riferimenti locali verificati
-su `main` a `0135432` e su `feature/jury-voting` ad `af2e44e`.
-La specifica [B3.4.0](JURY-VOTING-B3.4.md) e le revisioni locali del PRD,
-della roadmap e del [contratto di voto](JURY-VOTING.md) non fanno parte del
-checkpoint. Analisi statica, senza verifica di database o servizi installati.
+su `main` a `0135432` e su `feature/jury-voting` a `75dc5af`.
+La [specifica B3.4](JURY-VOTING-B3.4.md) descrive il futuro. Inventario statico, senza interrogare database o servizi.
 
 ## 1. Percorso attuale dei dati
 
@@ -207,42 +205,61 @@ I livelli indicano l'impatto prevedibile dei lavori futuri. «Verifica» non
 implica che serva nuovo codice. Nessuna forma di persistenza futura è già
 approvata da questa mappa.
 
-| ID                  | Riutilizzo ed evidenza                                                                                                                                                                                   | Lavoro residuo e livelli                                                                                                                                                        |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ED-01, P-01         | [Editor](apps/web/src/app/organizations/%5BorganizationId%5D/edition-form.tsx), [configurazione](apps/web/src/lib/competitions.ts), [riconoscimento policy](apps/web/src/lib/registration-submission.ts) | UI e inizializzazione delle nuove bozze. Default attivo, disattivazione esplicita con conseguenze visibili. Verificare il salvataggio server. Nessuna nuova tabella necessaria. |
-| ED-02               | Pubblicazione e catalogo già disponibili                                                                                                                                                                 | UI, riepilogare la modalità prima della pubblicazione. Verificare compatibilità storica e profili regolamentati.                                                                |
-| IS-01, IS-02        | Editor, worker, [invio](apps/web/src/server/participants/submission.ts), ricevuta e blocchi 24–25                                                                                                        | Verifica verticale sul percorso generato dall'editor senza policy iniettata.                                                                                                    |
-| OP-01               | [Ammissioni](apps/web/src/server/admissions/index.ts), decisioni e notifiche 22–23                                                                                                                       | Verifica delle due configurazioni con la selezione 28. Nessuna nuova decisione di ammissione implicita.                                                                         |
-| GI-01, P-02         | [Calendario e inviti](apps/web/src/app/organizations/jury-settings.tsx), [amministrazione](apps/web/src/server/jury/administration.ts), 16–17                                                            | UI, esplicitare la modificabilità per tutti. Verificare il recupero dei voti. Conservare limiti, versioni e audit server.                                                       |
-| GI-02, GI-03        | [Selezione](apps/web/src/app/organizations/work-review.tsx), manifest, immagini e rilascio 15–21, 28                                                                                                     | Verifica del percorso completo. Nessun cambiamento alla pipeline per il conteggio.                                                                                              |
-| VO-01, VO-02        | Regole, voto e ricevute 30–31 sul branch                                                                                                                                                                 | UI, server e dati per fissare il perimetro di B3.4 e limitare le modifiche alle opere dovute dopo subentro. Conservare il metodo 1–5.                                           |
-| VO-03, CO-01, CO-02 | Manifest, sezioni e voti correnti                                                                                                                                                                        | Dati e server per gli obblighi ufficiali anche senza riga voto. UI di avanzamento personale e organizzativo, con accessi distinti.                                              |
-| CO-03, CO-04, CO-05 | Inviti, incarichi, revoche e storico dei comandi                                                                                                                                                         | UI, server e dati per continuità del posto, inclusioni motivate, reinviti e nuove responsabilità versionate.                                                                    |
-| VO-04               | Calendario, lock, marcatori e audit                                                                                                                                                                      | UI, server e dati per verifica atomica dopo le attese, conclusione esplicita e base riproducibile.                                                                              |
-| VO-05               | Calendario, conteggio futuro VO-03 e dispatcher                                                                                                                                                          | UI e server per il percorso personale. Worker e dati per entrambi i canali (§5). Nessuna dipendenza inversa dalla consegna verso VO-04.                                         |
-| ES-01               | Manifest e futura base conclusa                                                                                                                                                                          | Server, dati e UI privata per calcolo versionato, verifica delle parità e finalizzazione.                                                                                       |
-| ES-02               | Regole del bando e classifica finalizzata                                                                                                                                                                | UI, server e dati per assegnazioni principali tracciabili. Non inferire premi dal testo libero.                                                                                 |
-| ES-03               | Catalogo e autorizzazioni organizzative                                                                                                                                                                  | UI privata e pubblica, server e dati per anteprima, atto di pubblicazione e proiezione autorizzata dei vincitori.                                                               |
+| ID                  | Riutilizzo ed evidenza                                                                                                                                                                                   | Lavoro residuo e livelli                                                                                                                |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| ED-01, P-01         | [Editor](apps/web/src/app/organizations/%5BorganizationId%5D/edition-form.tsx), [configurazione](apps/web/src/lib/competitions.ts), [riconoscimento policy](apps/web/src/lib/registration-submission.ts) | C1a disponibile sul branch. Proteggere default, scelta temporanea, riapertura e storico.                                                |
+| ED-02               | Pubblicazione e catalogo già disponibili                                                                                                                                                                 | UI, riepilogare la modalità prima della pubblicazione. Verificare compatibilità storica e profili regolamentati.                        |
+| IS-01, IS-02        | Editor, worker, [invio](apps/web/src/server/participants/submission.ts), ricevuta e blocchi 24–25                                                                                                        | Verifica verticale sul percorso generato dall'editor senza policy iniettata.                                                            |
+| OP-01               | [Ammissioni](apps/web/src/server/admissions/index.ts), decisioni e notifiche 22–23                                                                                                                       | Verifica delle due configurazioni con la selezione 28. Nessuna nuova decisione di ammissione implicita.                                 |
+| GI-01, GI-04, P-02  | [Inviti e calendario](apps/web/src/app/organizations/jury-settings.tsx), [servizio](apps/web/src/server/jury/administration.ts), 16–17                                                                   | Inviti in bozza, rifiuto, composizione alla pubblicazione e avviso sulla riapertura generale.                                           |
+| GI-02, GI-03        | [Selezione](apps/web/src/app/organizations/work-review.tsx), manifest, immagini e rilascio 15–21, 28                                                                                                     | Verifica del percorso completo. Nessun cambiamento alla pipeline per il conteggio.                                                      |
+| VO-01, VO-02        | Regole, voto, ricevute e stato 30–31                                                                                                                                                                     | Collegare organico e manifest, verificare gli obblighi individuali e aprire al momento previsto senza comando supplementare.            |
+| VO-03, CO-01, CO-02 | Manifest, sezioni e voti correnti                                                                                                                                                                        | Dati e server per gli obblighi ufficiali anche senza riga voto. UI di avanzamento personale e organizzativo, con accessi distinti.      |
+| CO-03, CO-04, CO-05 | Inviti, incarichi, revoche e storico dei comandi                                                                                                                                                         | UI, server e dati per continuità del posto, inclusioni motivate, reinviti e nuove responsabilità versionate.                            |
+| VO-04               | Calendario, lock, marcatori e audit                                                                                                                                                                      | UI, server e dati per verifica atomica dopo le attese, chiusura automatica condizionata e base riproducibile.                           |
+| VO-05               | Calendario, conteggio futuro VO-03 e dispatcher                                                                                                                                                          | UI e server per il percorso personale. Worker e dati per entrambi i canali (§5). Nessuna dipendenza inversa dalla consegna verso VO-04. |
+| ES-01               | Manifest e futura base conclusa                                                                                                                                                                          | Server, dati e UI privata per calcolo versionato, verifica delle parità e finalizzazione.                                               |
+| ES-02               | Regole del bando e classifica finalizzata                                                                                                                                                                | UI, server e dati per assegnazioni principali tracciabili. Non inferire premi dal testo libero.                                         |
+| ES-03               | Catalogo e autorizzazioni organizzative                                                                                                                                                                  | UI privata e pubblica, server e dati per anteprima, atto di pubblicazione e proiezione autorizzata dei vincitori.                       |
 
 ## 4. Giudizio personalizzato futuro
 
 Questo diagramma rappresenta responsabilità funzionali ipotizzate, non
 tabelle esistenti. Il riferimento ufficiale resta [B3.4.0](JURY-VOTING-B3.4.md).
 
+### Dalla bozza alle opere attese
+
+**Oggi.** La [15](packages/database/prisma/migrations/202611190015_jury_foundations/migration.sql#L59) richiede un’edizione pubblicata. Nella [16](packages/database/prisma/migrations/202611190016_jury_invitations_calendar/migration.sql#L111) la creazione riusa quel controllo, fissa 72 ore (riga 128) e l’accettazione verifica la pubblicazione e crea gli incarichi (145–159). L’[account](apps/web/src/app/account/jury-invitations.tsx#L83) mostra stato e scadenza. La [30](packages/database/prisma/migrations/202612190030_jury_voting/migration.sql#L114) attiva esplicitamente le regole del manifest. La [31](packages/database/prisma/migrations/202612210031_jury_voting_overview/migration.sql#L50) espone lo stato amministrativo.
+
+**Proposta dati.** La 32 ipotizzata nel Prompt 61 richiedeva subito manifest e regole. Non è adatta alla pubblicazione. La numerazione resta da verificare e autorizzare. Separare le modifiche secondo le prove dei ticket, senza riscrivere 1–31.
+
+1. **LUM-20.** Valutare l’estensione di `JuryInvitation` e `JuryInvitationEvent` per fase, versione della proposta, scadenza, accettazione o rifiuto e audit. Vincolare le sezioni alla revisione della bozza. Il [salvataggio](apps/web/src/server/competitions/index.ts#L231) elimina e ricrea le sezioni. Evitare incarichi operativi in bozza e riconfermare le proposte interessate da cambi sostanziali. Proiezione minima al destinatario, senza accesso al resto della bozza.
+2. **LUM-21.** Registrare composizione versionata per tenant, edizione e revisione pubblicata, con posti stabili per sezione e riferimenti a invito accettato, persona e incarico iniziale con versione. Creare gli incarichi nella pubblicazione. Nessuna FK obbligatoria verso un manifest ancora inesistente. Serializzare risposta e pubblicazione sulla stessa edizione, ricontrollare dopo i lock identità, MFA, permessi, orologio DB, versione della bozza, sezioni, destinatari e stati anche a parità di numero. Se l’anteprima è superata richiedere nuova conferma. Se vince la pubblicazione, chiudere gli inviti esclusi. Pubblicazione, posti, incarichi, chiusura inviti e audit devono riuscire o fallire insieme.
+3. **LUM-02.** Collegare la composizione pubblicata al manifest congelato e alle regole compatibili. Derivare le coppie per sezione dai posti e da `JuryReleaseWork`, indipendentemente da fotografie e voti presenti. Separare i successivi intervalli di responsabilità dal posto. Verificare finestra, copie rilasciate e autorizzazioni ad ogni accesso. Adeguare anche le capability 30–31 per impedire percorsi alternativi o doppie aperture. Nessuna estensione implicita allo storico.
+4. **LUM-10 e LUM-14.** Alla scadenza, verifica transazionale con versione del calendario e chiusura unica se completa. Avviare il calcolo privato ripetibile sulla base chiusa. Un tentativo obsoleto dopo riapertura non può chiudere la nuova finestra. Valutare il riuso del worker con recupero degli eventi persi. Il server applica sempre il tempo autorevole anche se il worker è in ritardo.
+
+Per le nuove strutture mantenere RLS forzata, FK composite, privilegi minimi e capability ristrette. Nessun accesso diretto del web o del worker. Conservare separati invito, diritto di consultazione e diritto di voto.
+
 ```mermaid
 flowchart TD
-  S[Posti previsti per sezione] --> O[Obblighi posto e opera]
+  D[Inviti e risposte in bozza] --> J[Pubblicazione con conferma]
+  J --> S[Posti per sezione]
+  S --> O[Obblighi posto e opera]
   M[Opere del manifest] --> O
-  I[Incaricati nel tempo] --> V[Versioni dei contributi]
+  S --> I[Incaricati nel tempo]
+  O --> H[Apertura automatica con finestra, regole e rilascio]
+  H --> V[Versioni dei contributi]
+  I --> V
   R[Revoche e decisioni motivate] --> V
   O --> C[Verifica di ogni coppia]
   V --> C
   C --> A[Avanzamento personale]
   A --> P[Promemoria]
   C --> G[Avanzamento organizzatore senza valori]
-  C -->|Tutte valide e scadenza trascorsa| X[Conclusione esplicita]
-  X --> F[Classifica privata e finalizzazione]
-  F --> B[Premi confermati]
+  C -->|Scadenza, copertura e controlli superati| X[Giudizio chiuso]
+  X --> K[Calcolo automatico privato]
+  K --> F[Finalizzazione verificata]
+  F --> B[Premi determinati dal bando]
   B --> U[Pubblicazione manuale]
 ```
 
@@ -269,7 +286,7 @@ flowchart TD
    sospesa impedisce di determinare lo stato, richiedere verifica e
    ricalcolare prima di dichiarare la completezza.
 5. La fine della finestra interrompe l'accesso. Dopo l'eventuale riapertura
-   ripetere la verifica. Al comando di conclusione rileggere autorizzazione,
+   ripetere la verifica. Alla verifica automatica di chiusura rileggere autorizzazione,
    tempo del server, perimetro e versioni dopo i lock. Rifiutare ogni coppia
    mancante o ambigua e ogni pendenza. Conservare la base verificata insieme
    all'atto e all'audit. Nessun quorum configurabile o riapertura ordinaria
@@ -363,28 +380,28 @@ Le prove citate esistono nel repository. Nessuna è stata eseguita in PLAN-03.
 
 | Scenario                             | Oggi                                                                                                                                      | Accettazione futura nel PRD                                                                                                                                                                                                                                                                          |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Due bozze gratuite                   | [Test verticale](tests/e2e/registration-journey.spec.ts) con policy preparata fuori dall'editor.                                          | AC-01, AC-02, AC-03, AC-08. Prima bozza attiva di default, ricevuta e contenuti protetti. Seconda disattivata esplicitamente con avviso, percorso precedente senza ricevuta definitiva. Verificare entrambe dopo pubblicazione.                                                                      |
+| Due bozze gratuite                   | [Test verticale](tests/e2e/registration-journey.spec.ts) dall’editor reale sul branch.                                                    | AC-01, AC-02, AC-03, AC-08. Prima bozza attiva di default, ricevuta e contenuti protetti. Seconda disattivata esplicitamente con avviso, percorso precedente senza ricevuta definitiva. Verificare entrambe dopo pubblicazione.                                                                      |
+| Risposta mentre si pubblica          | Mancano gli inviti in bozza.                                                                                                              | AC-11, entrambi gli ordini, nessuna inclusione implicita.                                                                                                                                                                                                                                            |
+| Apertura senza clic                  | Oggi attivazione amministrativa.                                                                                                          | AC-12, sezioni distinte, portfolio, impedimenti e recupero entro la finestra.                                                                                                                                                                                                                        |
 | 10 giurati e 100 opere, 999/1.000    | [Riapertura](tests/integration/jury-access.test.ts) e [voto](tests/e2e/jury-voting-ui.spec.ts) coperti separatamente.                     | AC-04, AC-05, AC-09. Prima della scadenza nove avvisi di completamento e uno con un'opera mancante. Alla fine bloccare la conclusione. Riaprire per tutti gli autorizzati. Chi ha finito cambia un voto, totale ancora 999. L'ultimo completa, totale 1.000. Una modifica non duplica il contributo. |
 | Subentro dopo 6 su 10                | [Incarichi e reinvito](tests/integration/jury-voting.test.ts), senza continuità ufficiale del posto.                                      | AC-06, AC-09. Conservazione, quattro opere dovute. Rivalutazione, dieci dovute e sei precedenti fuori calcolo. Verificare avviso al sostituto, storico e dieci soli contributi validi.                                                                                                               |
 | Portfolio di sei foto                | [Attivazione e voto per opera](tests/e2e/jury-voting-activation.spec.ts) sul branch.                                                      | AC-04, AC-09. Cambiare foto e ricaricare. Un punteggio per giurato, un solo obbligo per posto, mai sei.                                                                                                                                                                                              |
 | Avviso inviato e calendario cambiato | [Audit calendario](tests/integration/jury-preparation.test.ts) e [integrità outbox](tests/integration/outbox-integrity.test.ts) separati. | AC-10. Provare proroga, riapertura, finestra breve, revoca immediatamente prima del recapito e retry. Verificare l'assenza di invii obsoleti secondo la politica approvata.                                                                                                                          |
-| Tutti i contributi presenti          | Marcatori di calendario e voti disponibili. Manca il processo conclusivo.                                                                 | AC-05, AC-07, AC-10. Dopo la scadenza concludere esplicitamente anche se un avviso è fallito. Riprodurre la classifica per media decrescente, finalizzare, confermare i premi, verificare da visitatore la riservatezza fino alla pubblicazione manuale.                                             |
+| Tutti i contributi presenti          | Marcatori di calendario e voti disponibili. Manca il processo conclusivo.                                                                 | AC-05, AC-07, AC-10. Dopo la scadenza chiudere automaticamente se i controlli riescono anche se un avviso è fallito. Riprodurre la classifica per media decrescente, finalizzare, applicare il bando, verificare da visitatore la riservatezza fino alla pubblicazione manuale.                      |
 
 ## 7. Dipendenze per la pianificazione
 
-**Ordine consigliato:** C1a → B3.4 → B4.1 → B4.2 → B4.3 → collaudo verticale.
+**Ordine consigliato:** C1a disponibile → LUM-20 → LUM-21 → LUM-02 → completezza e chiusura → B4.1 → B4.2 → B4.3 → collaudo verticale.
 
-- C1a viene prima per l'autonomia dell'organizzatore. Non è una dipendenza
-  tecnica di B3.4. B3.4 richiede le funzionalità B3 presenti sul branch.
 - Prima fissare gli obblighi e il trattamento dei subentri. Dal conteggio
   personale dipendono avanzamento e testo di VO-05. Il lavoro sui canali
   è separabile dal conteggio. La conclusione dipende dalla verifica di
   tutte le coppie e delle pendenze, mai dall'invio di un promemoria.
 - La base conclusa alimenta B4.1 con il metodo 1–5. B3.5 aggiungerà scale
-  1–10 e criteri multipli. I premi per criterio richiedono i relativi
+  0–5, 0–10 (zero valido) e criteri multipli. I premi per criterio richiedono i relativi
   risultati. Premi speciali collegiali, pagamenti ed export restano separati.
 - Decidere le regole dei premi prima del voto e applicarle ai risultati
-  finalizzati in B4.2. B4.3 richiede conferma dei premi e autorizzazioni.
+  finalizzati in B4.2. B4.3 richiede attribuzioni verificate e autorizzazioni.
   Conservare una versione pubblicata distinta dall'anteprima privata o
   riferimenti immutabili ai soli esiti pubblicabili. Verificare infine
   l'intero percorso senza interventi tecnici. Il pilota reale richiede le
@@ -400,7 +417,7 @@ Le prove citate esistono nel repository. Nessuna è stata eseguita in PLAN-03.
   La nota sul 3B sospeso in [JURY-SUBMISSION](JURY-SUBMISSION.md) è superata
   dalla 29. Per le regole effettive incrociare schema e migrazioni successive.
 - [Anonimato](ANONYMITY.md) e il testo del calendario descrivono la fine
-  automatica dell'accesso. Distinguere il futuro atto amministrativo. Il
+  automatica dell'accesso. Distinguere il futuro controllo automatico di completezza. Il
   [pannello](apps/web/src/app/organizations/jury-settings.tsx) offre già
   riapertura con conferma, da integrare con l'avviso P-02.
 - [FIAF 2027](FIAF-2027.md) precede la giuria attuale. I profili versionati
