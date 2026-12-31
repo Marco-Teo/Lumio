@@ -117,7 +117,7 @@ flowchart TD
 
 ### Ordine consigliato
 
-1. **LUM-20** prima degli altri lavori B3.4. Iniziare dal contratto dell’invito, dai dati minimi visibili e dalle prove di scadenza. La durata e l’eventuale email richiedono una decisione prima del relativo comportamento.
+1. **LUM-20** prima degli altri lavori B3.4. Iniziare dal contratto dell’invito, dai dati minimi visibili e dalle prove di scadenza. Applicare D-05 agli inviti dei concorsi personalizzati.
 2. **LUM-21** usa le risposte per fissare l’organico alla pubblicazione. Il manifest non esiste ancora.
 3. **LUM-02** collega i posti alle opere congelate e apre il voto alle condizioni previste. LUM-03 può quindi distinguere anche le valutazioni mai iniziate.
 
@@ -128,7 +128,8 @@ La via diretta agli esiti è **20 → 21 → 02 → 03 → 10 → 14 → 15 → 
 - **D-01** precisione, arrotondamento e rappresentazione ufficiale delle medie. **D-02** gestione delle parità e degli eventuali spareggi. Servono per completare LUM-15. LUM-14 può confrontare le medie esatte e segnalare uguaglianze.
 - **D-03** precedenza e cumulabilità dei premi sovrapposti, per completare LUM-16 in quei casi. Si può preparare il caso singolo senza decidere le sovrapposizioni.
 - **D-04** eventuale transizione delle edizioni già attivate senza perimetro. Resta fuori dal primo percorso su nuove edizioni. Nessun recupero retroattivo implicito.
-- **D-05** durata degli inviti in bozza (72 ore è una proposta) e invio o meno di una email di invito. Separare da P-03 e P-04. **D-06** eventuale mandato anticipato per selezione o rilascio. Il percorso base mantiene le due autorizzazioni esplicite dopo le verifiche.
+- **D-05 approvata** Per gli inviti in bozza dei concorsi personalizzati valgono 72 ore fisse dalla creazione, notifica nell’account ed email operativa. I promemoria di fine voto P-03 e P-04 restano separati.
+- **D-06** eventuale mandato anticipato per selezione o rilascio. Il percorso base mantiene le due autorizzazioni esplicite dopo le verifiche.
 
 ### Vincoli di accettazione comuni
 
@@ -181,11 +182,11 @@ Ogni scheda richiama [AGENTS.md](AGENTS.md). Per le operazioni protette provare 
 
 **Blocca** — [LUM-21](#lum-21) richiede risposte verificabili per sezione.
 
-**Accettazione** — Distinguere accettati, rifiutati, pendenti e scaduti. L’invitato vede solo i dati indispensabili. Cambiare sezione non trasferisce il consenso. Mostrare data, ora e fuso.
+**Accettazione** — Distinguere accettati, rifiutati, pendenti, scaduti, revocati ed esclusi alla pubblicazione. Il server rifiuta la risposta dalla scadenza esatta. L’invitato vede solo i dati indispensabili. Cambiare sezione non trasferisce il consenso. Mostrare data, ora e fuso a entrambe le parti. L’email invita ad aprire Lumio senza accesso diretto alla bozza o alle fotografie. Un errore di recapito non equivale a un rifiuto.
 
 **Prove previste** — Account diversi, più sezioni, doppia risposta, revoca, scadenza durante attesa, nessuna lettura della bozza, iscrizioni o immagini. Verificare isolamento anche dopo l’accettazione.
 
-**Prima di iniziare** — UI · I · D. Il primo passo isolabile è il contratto di visibilità con prove unitarie, senza database. Chiarire D-05 prima di fissare durata o canale aggiuntivo. Nessuna email implicita.
+**Prima di iniziare** — UI · I · D. Il primo passo isolabile è il contratto di visibilità con prove unitarie, senza database. Verificare in seguito entrambi i canali di D-05 e il mancato recapito.
 
 ### LUM-21
 
@@ -201,7 +202,7 @@ Ogni scheda richiama [AGENTS.md](AGENTS.md). Per le operazioni protette provare 
 
 **Blocca** — [LUM-02](#lum-02) richiede i posti pubblicati.
 
-**Accettazione** — Tizio e Caio accettano, Sempronio non risponde e scade. Solo con conferma e bando compatibile pubblicare due posti. Se ne servono tre, invitare un’altra persona. Nessuna riduzione automatica. Un ritiro successivo conserva il posto.
+**Accettazione** — Tizio e Caio accettano, Sempronio è ancora in attesa. Se il bando lo permette, pubblicare due posti con conferma esplicita senza attendere le 72 ore. Sempronio non può più accettare dopo l’esclusione. Se ne servono tre, invitare un’altra persona. Nessuna riduzione automatica. Un ritiro successivo conserva il posto.
 
 **Prove previste** — Accettazione prima della pubblicazione invalida l’anteprima. Pubblicazione prima dell’accettazione impedisce l’ingresso tardivo. Provare cambio a parità di numero, scadenza, duplicato, rollback completo e tenant estraneo.
 
