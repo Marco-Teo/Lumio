@@ -210,6 +210,13 @@ test('organizer configures, versions, publishes and archives an edition', async 
     expect(originalRevision.configuration).not.toHaveProperty(
       'regulatoryProfile',
     );
+    const { submissionPolicy, ...withoutSubmission } =
+      originalRevision.configuration as Record<string, unknown>;
+    expect(withoutSubmission.paymentMode).toBe('free');
+    expect(submissionPolicy).toEqual({ id: 'free-submission-v1' });
+    const submission = page.getByRole('checkbox', {
+      name: 'Richiedi l’invio definitivo',
+    });
     const profileIds = regulatoryCatalog.profiles
       .filter((profile) => profile.normativeVersion === '2027')
       .map((profile) => profile.id);
@@ -219,7 +226,7 @@ test('organizer configures, versions, publishes and archives an edition', async 
       data: {
         version: 1,
         configuration: {
-          ...(originalRevision.configuration as object),
+          ...withoutSubmission,
           regulatoryProfile: {
             id: profileIds[0],
             normativeVersion: 'invented',
@@ -248,6 +255,8 @@ test('organizer configures, versions, publishes and archives an edition', async 
       const before = await owner.edition.findUniqueOrThrow({
         where: { id: savedIndependent.id },
       });
+      if (!previous)
+        await expect(submission).toBeChecked({ checked: before.version === 1 });
       await selector.selectOption(id);
       const confirmation = page.getByRole('group', {
         name: 'Conferma cambio configurazione',
@@ -283,6 +292,28 @@ test('organizer configures, versions, publishes and archives an edition', async 
       await expect(
         page.getByText('Modifiche non salvate', { exact: true }),
       ).toBeVisible();
+      if (before.version === 1) {
+        // A temporary switch in the same editor remembers both choices.
+        const confirm = page.getByRole('button', {
+          name: 'Conferma cambio profilo',
+        });
+        for (const checked of [true, false]) {
+          await expect(submission).toHaveCount(0);
+          await selector.selectOption('');
+          await confirm.click();
+          await expect(submission).toBeChecked({ checked });
+          await submission.setChecked(!checked);
+          await selector.selectOption(id);
+          await confirm.click();
+        }
+      }
+      if (id) {
+        await expect(submission).toHaveCount(0);
+      } else {
+        // Reopening a saved FIAF draft starts a new editor without a policy.
+        expect(previous).not.toBe('');
+        await expect(submission).not.toBeChecked();
+      }
       const box = await selector.boundingBox();
       expect(box).not.toBeNull();
       expect(box!.x).toBeGreaterThanOrEqual(0);
@@ -362,12 +393,14 @@ test('organizer configures, versions, publishes and archives an edition', async 
         where: { editionId: updated.id, version: updated.version },
       });
       expect(revision.configuration).toEqual({
-        ...(originalRevision.configuration as object),
+        ...withoutSubmission,
         ...(id ? { regulatoryProfile: { id } } : {}),
       });
+      expect(revision.configuration).not.toHaveProperty('submissionPolicy');
       await page.reload();
       await page.getByRole('button', { name: 'Configura edizione' }).click();
       await expect(selector).toHaveValue(id);
+      if (!id) await expect(submission).not.toBeChecked();
       await page.getByRole('button', { name: 'Chiudi configurazione' }).click();
     }
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -1365,6 +1398,14 @@ test('organizer configures, versions, publishes and archives an edition', async 
         .getByRole('button', { name: 'Configura edizione', exact: true })
         .click();
       await page.getByRole('button', { name: 'Chiudi configurazione' }).click();
+    }
+    const revisions = await owner.editionRevision.findMany({
+      where: { organizationId },
+      select: { configuration: true },
+    });
+    for (const { configuration } of revisions) {
+      if (Object.hasOwn(configuration as object, 'regulatoryProfile'))
+        expect(configuration).not.toHaveProperty('submissionPolicy');
     }
   } finally {
     if (organizationId) {
