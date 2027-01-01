@@ -49,8 +49,14 @@ test('admission is revision-bound, isolated, audited and atomically required for
           assert.equal(allowed, false);
         },
       );
-      let first = data.items[0];
-      const second = data.items[1];
+      // The fixture requires S even when the race freezes only the second work.
+      const bySection = (code: 'S' | 'T') => {
+        const work = data.items.find((item) => item.sectionCode === code);
+        assert.ok(work);
+        return work;
+      };
+      let first = bySection('T');
+      const second = bySection('S');
       const input = (
         work: typeof first,
         state = 'admitted',
@@ -793,7 +799,7 @@ test('admission is revision-bound, isolated, audited and atomically required for
           0,
           'all',
         );
-        const work = data.items.find((w) => w.frozen)!;
+        const work = data.items.find((w) => w.sectionCode === 'S')!;
         assert.ok(work.frozen);
         await assert.rejects(
           decideWork(fixture.admin, fixture.org, fixture.edition.id, {
