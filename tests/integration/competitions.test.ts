@@ -19,6 +19,8 @@ import {
   organizationMemberships,
 } from '../../apps/web/src/server/competitions';
 import { emptyEdition } from '../../apps/web/src/lib/competitions';
+import { canProposeDraftInvitation } from '../../apps/web/src/lib/jury-draft-invitations';
+import { mandates } from '../../apps/web/src/server/competitions/section-mandates';
 import { freeSubmissionPolicyId } from '../../apps/web/src/lib/registration-submission';
 import { fiafPhotoPolicyId } from '../../apps/web/src/lib/fiaf-photo-policy';
 import { regulatoryCatalog } from '../../apps/web/src/lib/regulatory-profiles';
@@ -458,6 +460,15 @@ test('competition lifecycle, tenant isolation and immutable revisions', async (t
       const parallel = await saveEdition(actor, orgA, contestId, {
         configuration: { ...complete, slug: 'concurrent-edition' },
       });
+      const parallelKeys = mandates
+        .parse(
+          (
+            await owner.editionRevision.findFirstOrThrow({
+              where: { editionId: parallel.id },
+            })
+          ).sectionMandates,
+        )
+        .map((m) => m.key);
       const results = await Promise.allSettled([
         saveEdition(
           actor,
@@ -465,6 +476,7 @@ test('competition lifecycle, tenant isolation and immutable revisions', async (t
           contestId,
           {
             version: 1,
+            sectionKeys: parallelKeys,
             configuration: {
               ...complete,
               slug: 'concurrent-edition',
@@ -522,6 +534,14 @@ test('competition lifecycle, tenant isolation and immutable revisions', async (t
             })
           ).map((row) => row.configuration);
         assert.deepEqual(await read(), [configuration]);
+        assert.equal(
+          (
+            await owner.editionRevision.findFirstOrThrow({
+              where: { editionId: edition.id, version: 1 },
+            })
+          ).sectionMandates,
+          null,
+        );
         await assert.rejects(
           saveEdition(
             actor,
@@ -714,6 +734,169 @@ test('competition lifecycle, tenant isolation and immutable revisions', async (t
           corrected,
         );
       }
+    },
+  );
+  await t.test(
+    'draft mandates follow explicit lineage across immutable revisions',
+    async () => {
+      const config = {
+        ...complete,
+        slug: 'mandates',
+        identifier: 'mandates',
+        sections: [
+          complete.sections[0],
+          { ...complete.sections[0], code: 'Q' },
+        ],
+      };
+      const legacy = await owner.edition.create({
+        data: {
+          organizationId: orgA,
+          contestId,
+          name: config.name,
+          slug: config.slug,
+          identifier: config.identifier,
+        },
+      });
+      const id = legacy.id;
+      await owner.editionRevision.create({
+        data: {
+          organizationId: orgA,
+          editionId: id,
+          version: 1,
+          configuration: config,
+          actorUserId: actor.id,
+        },
+      });
+      const read = async (version: number) =>
+        owner.editionRevision.findFirstOrThrow({
+          where: { editionId: id, version },
+        });
+      const save = (
+        version: number,
+        configuration: typeof config,
+        sectionKeys?: (string | null)[],
+      ) =>
+        saveEdition(
+          actor,
+          orgA,
+          contestId,
+          { version, configuration, sectionKeys },
+          id,
+        );
+      await save(1, config);
+      const original = mandates.parse((await read(2)).sectionMandates);
+      const [a, b] = original.map((m) => m.key);
+      assert.notEqual(a, b);
+      await save(2, config, [a, b]);
+      assert.deepEqual((await read(3)).sectionMandates, original);
+      const reordered = {
+        ...config,
+        sections: [
+          config.sections[1],
+          {
+            ...config.sections[0],
+            name: 'Nuovo nome',
+            code: 'Z',
+            description: 'Illustrazione',
+          },
+        ],
+      };
+      await save(3, reordered, [b, a]);
+      const scope = { organizationId: orgA, editionId: id, sections: original };
+      // Contract only: no invitation response is written by these saves.
+      const matches = async (version: number) =>
+        canProposeDraftInvitation('accepted', scope, {
+          ...scope,
+          sections: mandates.parse((await read(version)).sectionMandates),
+        });
+      assert.equal(await matches(4), true);
+      await save(
+        4,
+        {
+          ...config,
+          sections: [
+            { ...config.sections[0], theme: 'Altro' },
+            config.sections[1],
+          ],
+        },
+        [a, b],
+      );
+      assert.equal(await matches(5), false);
+      await save(5, config, [a, b]);
+      assert.equal(await matches(6), false);
+      assert.deepEqual((await read(6)).sectionMandates, [
+        { key: a, revision: 3 },
+        original[1],
+      ]);
+      await save(6, config, [null, b]);
+      const current = mandates.parse((await read(7)).sectionMandates);
+      assert.notEqual(current[0].key, a);
+      assert.equal(current[0].revision, 1);
+      assert.deepEqual(current[1], original[1]);
+      const other = await saveEdition(actor, orgA, contestId, {
+        configuration: {
+          ...config,
+          slug: 'different',
+          identifier: 'different',
+        },
+      });
+      const foreign = mandates.parse(
+        (
+          await owner.editionRevision.findFirstOrThrow({
+            where: { editionId: other.id },
+          })
+        ).sectionMandates,
+      )[0].key;
+      for (const keys of [
+        [b, b],
+        [a, b],
+        [foreign, b],
+      ])
+        await assert.rejects(save(7, config, keys), /Riferimenti/);
+      await assert.rejects(save(6, config, [null, b]), /modificabile/);
+      await assert.rejects(
+        saveEdition(
+          actor,
+          orgB,
+          contestId,
+          { version: 7, configuration: config, sectionKeys: [null, b] },
+          id,
+        ),
+        { status: 404 },
+      );
+      const valid = current.map((m) => m.key);
+      await assert.rejects(
+        saveEdition(
+          actor,
+          orgA,
+          contestId,
+          {
+            version: 7,
+            configuration: config,
+            sectionKeys: valid,
+            sectionMandates: original,
+          },
+          id,
+        ),
+        { name: 'ZodError' },
+      );
+      // Duplicate slug fails after validation. The transaction must leave version 7 intact.
+      await assert.rejects(save(7, { ...config, slug: 'different' }, valid), {
+        code: 'P2002',
+      });
+      assert.equal(
+        await owner.editionRevision.count({ where: { editionId: id } }),
+        7,
+      );
+      assert.equal((await read(1)).sectionMandates, null);
+      assert.deepEqual((await read(2)).sectionMandates, original);
+      assert.deepEqual((await read(7)).configuration, config);
+      await transitionEdition(actor, orgA, contestId, id, {
+        version: 7,
+        status: 'published',
+      });
+      await assert.rejects(save(7, config, valid), /modificabile/);
+      assert.deepEqual((await read(7)).sectionMandates, current);
     },
   );
   await t.test(

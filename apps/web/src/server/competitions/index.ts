@@ -4,6 +4,7 @@ import { database } from '../database';
 import { AccessError } from '../authorization';
 import { requireAdministrativeMfa } from '../authorization/administration';
 import { withOrganization } from '../tenancy';
+import { sectionKeys, nextMandates } from './section-mandates';
 import {
   contestSchema,
   editionSchema,
@@ -110,7 +111,12 @@ export async function listCompetitions(
           include: {
             revisions: {
               orderBy: { version: 'desc' },
-              select: { version: true, createdAt: true, configuration: true },
+              select: {
+                version: true,
+                createdAt: true,
+                configuration: true,
+                sectionMandates: true,
+              },
             },
           },
         },
@@ -185,6 +191,7 @@ export async function saveEdition(
     .object({
       version: z.number().int().positive().optional(),
       configuration: editionWriteSchema,
+      sectionKeys: sectionKeys.optional(),
     })
     .strict()
     .parse(input);
@@ -208,6 +215,25 @@ export async function saveEdition(
         'La bozza è cambiata o non è più modificabile. Ricarica la pagina.',
       );
     const version = (previous?.version ?? 0) + 1;
+    const snapshot =
+      previous && !config.regulatoryProfile
+        ? await tx.editionRevision.findUniqueOrThrow({
+            where: {
+              organizationId_editionId_version: {
+                organizationId,
+                editionId: previous.id,
+                version: previous.version,
+              },
+            },
+            select: { configuration: true, sectionMandates: true },
+          })
+        : null;
+    const sectionMandates = nextMandates(config, parsed.sectionKeys, snapshot);
+    if (sectionMandates === null)
+      throw new CompetitionError(
+        409,
+        'Riferimenti delle sezioni non validi. Ricarica la bozza.',
+      );
     const edition = previous
       ? await tx.edition.update({
           where: { id: previous.id },
@@ -246,6 +272,7 @@ export async function saveEdition(
         editionId: edition.id,
         version,
         configuration: config,
+        sectionMandates,
         actorUserId: actor.id,
       },
     });

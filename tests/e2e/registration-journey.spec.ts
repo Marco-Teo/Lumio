@@ -4,6 +4,7 @@ import { createDatabase } from '@lumio/database';
 import { juryAccessFixture } from '../fixtures/jury-access';
 import { authentication } from '../../apps/web/src/server/auth';
 import { join } from 'node:path';
+import { mandates } from '../../apps/web/src/server/competitions/section-mandates';
 
 async function capture(page: Page, name: string) {
   const dir = process.env.LUMIO_SCREENSHOTS;
@@ -77,6 +78,13 @@ async function publishFromEditor(admin: Page, enabled: boolean) {
     await save();
     await row.getByRole('button', { name: 'Configura edizione' }).click();
     await expect(option).not.toBeChecked();
+    // Replace the section in one editor session, keeping every field identical.
+    await admin.getByRole('button', { name: 'Rimuovi sezione' }).click();
+    await admin.getByRole('button', { name: 'Aggiungi sezione' }).click();
+    await admin.getByLabel('Nome sezione').fill('Sezione');
+    await admin.getByLabel('Codice sezione', { exact: true }).fill('S');
+    await save();
+    await row.getByRole('button', { name: 'Configura edizione' }).click();
     await option.check();
     await save();
     await row.getByRole('button', { name: 'Configura edizione' }).click();
@@ -177,6 +185,17 @@ test('one registration travels from browser upload to receipt, email and jury el
     const legacy = await f.owner.edition.findFirstOrThrow({
       where: { organizationId: f.org, name: legacyName },
     });
+    const revisions = await f.owner.editionRevision.findMany({
+      where: { editionId: legacy.id },
+      orderBy: { version: 'asc' },
+    });
+    const history = revisions.map((r) => mandates.parse(r.sectionMandates));
+    expect(history[1]).toEqual(history[0]);
+    expect(revisions[2].configuration).toEqual(revisions[1].configuration);
+    expect(history[2][0].key).not.toBe(history[1][0].key);
+    expect(history[2][0].revision).toBe(1);
+    expect(history[3]).toEqual(history[2]);
+    expect(history[4]).toEqual(history[2]);
     expect(
       await f.owner.registration.count({ where: { editionId: edition.id } }),
     ).toBe(0);

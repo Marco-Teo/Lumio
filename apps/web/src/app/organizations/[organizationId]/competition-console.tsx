@@ -35,6 +35,7 @@ type EditionRow = {
     version: number;
     createdAt: string;
     configuration: unknown;
+    sectionMandates: { key: string; revision: number }[] | null;
   }>;
 };
 type ContestRow = {
@@ -574,6 +575,9 @@ export function CompetitionConsole({
           <EditionForm
             key={`${editingEdition.contestId}-${editingEdition.edition?.id ?? 'new'}-${editingEdition.edition?.version ?? 0}`}
             initial={editingEdition.configuration}
+            initialKeys={editingEdition.edition?.revisions[0]?.sectionMandates?.map(
+              (m) => m.key,
+            )}
             existingDraft={Boolean(editingEdition.edition)}
             readOnly={Boolean(
               editingEdition.edition &&
@@ -581,7 +585,7 @@ export function CompetitionConsole({
             )}
             busy={busy}
             onCancel={() => setEditingEdition(null)}
-            onSave={async (configuration) => {
+            onSave={async (configuration, sectionKeys) => {
               return perform(async () => {
                 const item = editingEdition;
                 await call(
@@ -590,6 +594,7 @@ export function CompetitionConsole({
                     method: item.edition ? 'PUT' : 'POST',
                     body: JSON.stringify({
                       configuration,
+                      sectionKeys,
                       ...(item.edition
                         ? { version: item.edition.version }
                         : {}),

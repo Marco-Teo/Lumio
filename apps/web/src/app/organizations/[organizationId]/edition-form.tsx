@@ -49,6 +49,7 @@ function localDate(iso: string | null) {
 }
 export function EditionForm({
   initial,
+  initialKeys,
   readOnly,
   existingDraft = false,
   busy,
@@ -56,13 +57,28 @@ export function EditionForm({
   onCancel,
 }: {
   initial: EditionConfiguration;
+  initialKeys?: string[];
   readOnly: boolean;
   existingDraft?: boolean;
   busy: boolean;
-  onSave: (config: EditionConfiguration) => Promise<string | null>;
+  onSave: (
+    config: EditionConfiguration,
+    keys?: (string | null)[],
+  ) => Promise<string | null>;
   onCancel: () => void;
 }) {
   const [config, setConfig] = useState(initial);
+  const [keys, setKeys] = useState<(string | null)[]>(
+    () => initialKeys ?? initial.sections.map(() => null),
+  );
+  function moveSection(from: number, to: number) {
+    const next = [...config.sections];
+    const moved = [...keys];
+    [next[from], next[to]] = [next[to], next[from]];
+    [moved[from], moved[to]] = [moved[to], moved[from]];
+    setKeys(moved);
+    set('sections', next);
+  }
   // Remember only the open editor's choice across incompatible modes.
   const [submissionChoice, setSubmissionChoice] = useState(
     !initial.regulatoryProfile && supportsSubmission(initial),
@@ -209,6 +225,7 @@ export function EditionForm({
       )
     )
       return;
+    setKeys(keys.filter((_, i) => i !== index));
     update({
       ...config,
       sections: config.sections.filter((_, i) => i !== index),
@@ -351,7 +368,10 @@ export function EditionForm({
           }
           setSaveError(null);
           try {
-            const error = await onSave(parsed.data);
+            const error = await onSave(
+              parsed.data,
+              parsed.data.regulatoryProfile ? undefined : keys,
+            );
             if (error !== null) setSaveError(error);
             else setProfileDirty(false);
           } catch {
@@ -1220,28 +1240,14 @@ export function EditionForm({
                   <button
                     type="button"
                     disabled={index === 0}
-                    onClick={() => {
-                      const next = [...config.sections];
-                      [next[index - 1], next[index]] = [
-                        next[index],
-                        next[index - 1],
-                      ];
-                      set('sections', next);
-                    }}
+                    onClick={() => moveSection(index, index - 1)}
                   >
                     Sposta su
                   </button>
                   <button
                     type="button"
                     disabled={index === config.sections.length - 1}
-                    onClick={() => {
-                      const next = [...config.sections];
-                      [next[index + 1], next[index]] = [
-                        next[index],
-                        next[index + 1],
-                      ];
-                      set('sections', next);
-                    }}
+                    onClick={() => moveSection(index, index + 1)}
                   >
                     Sposta giù
                   </button>
@@ -1260,7 +1266,8 @@ export function EditionForm({
             ref={addSectionButton}
             type="button"
             disabled={config.sections.length >= 100}
-            onClick={() =>
+            onClick={() => {
+              setKeys([...keys, null]);
               set('sections', [
                 ...config.sections,
                 {
@@ -1274,8 +1281,8 @@ export function EditionForm({
                   feeCents: 0,
                   specificRules: '',
                 },
-              ])
-            }
+              ]);
+            }}
           >
             Aggiungi sezione
           </button>
