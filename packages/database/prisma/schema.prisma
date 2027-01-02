@@ -8,6 +8,8 @@ datasource db {
 }
 
 model User {
+  draftInvitations JuryDraftInvitation[]
+  draftJuryEvents JuryDraftEvent[]
   id               String    @id
   name             String
   email            String    @unique
@@ -283,6 +285,7 @@ model Section {
 }
 
 model EditionRevision {
+  draftInvitations JuryDraftInvitation[]
   juryReleases JuryRelease[]
   id String @id @default(uuid())
   organizationId String
@@ -523,6 +526,38 @@ model JuryRelease {
   works JuryReleaseWork[]
   @@unique([organizationId, editionId, id])
   @@map("jury_release")
+}
+
+model JuryDraftInvitation {
+  id String @id
+  organizationId String
+  editionId String
+  editionVersion Int
+  recipientUserId String
+  mandates Json
+  terms Json
+  createdAt DateTime @db.Timestamptz(3)
+  expiresAt DateTime @db.Timestamptz(3)
+  revision EditionRevision @relation(fields: [organizationId, editionId, editionVersion], references: [organizationId, editionId, version], onDelete: Restrict, onUpdate: NoAction)
+  recipient User @relation(fields: [recipientUserId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  events JuryDraftEvent[]
+  @@unique([organizationId, id])
+  @@index([recipientUserId, createdAt], map: "draft_inbox")
+  @@index([organizationId, editionId, editionVersion], map: "draft_edition")
+  @@map("jury_draft_invitation")
+}
+
+model JuryDraftEvent {
+  organizationId String
+  invitationId String
+  version Int
+  status String
+  actorUserId String
+  createdAt DateTime @db.Timestamptz(3)
+  invitation JuryDraftInvitation @relation(fields: [organizationId, invitationId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
+  actor User @relation(fields: [actorUserId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  @@id([organizationId, invitationId, version])
+  @@map("jury_draft_event")
 }
 
 model JurySessionMfa {

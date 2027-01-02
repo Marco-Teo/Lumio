@@ -160,19 +160,22 @@ it.each([-1, 0, 1])(
   },
 );
 
-it.each(['accepted', 'declined', 'revoked', 'excluded'] as const)(
-  'keeps %s closed even before expiry',
-  (state) => {
-    for (const now of [created, end]) {
-      const window = draftInvitationWindow(created, now, state);
-      expect(window.status).toBe(state);
-      expect(window.canRespond).toBe(false);
-      expect(
-        matchesOpenDraftInvitation({ ...pending, status: state }, reply, now),
-      ).toBe(false);
-    }
-  },
-);
+it.each([
+  'accepted',
+  'declined',
+  'revoked',
+  'invalidated',
+  'excluded',
+] as const)('keeps %s closed even before expiry', (state) => {
+  for (const now of [created, end]) {
+    const window = draftInvitationWindow(created, now, state);
+    expect(window.status).toBe(state);
+    expect(window.canRespond).toBe(false);
+    expect(
+      matchesOpenDraftInvitation({ ...pending, status: state }, reply, now),
+    ).toBe(false);
+  }
+});
 
 it('rejects stale, unrelated and out-of-contract responses', () => {
   expect(
@@ -244,7 +247,13 @@ it('allows proposing Tizio and Caio while Sempronio can still reply', () => {
     ),
   );
   expect(candidates.map(([name]) => name)).toEqual(['Tizio', 'Caio']);
-  for (const state of ['revoked', 'declined', 'excluded', 'expired'] as const)
+  for (const state of [
+    'revoked',
+    'declined',
+    'invalidated',
+    'excluded',
+    'expired',
+  ] as const)
     expect(canProposeDraftInvitation(state, scope, scope)).toBe(false);
 });
 

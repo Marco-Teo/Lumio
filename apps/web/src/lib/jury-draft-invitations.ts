@@ -10,6 +10,7 @@ const status = z.enum([
   ...decision.options,
   'expired',
   'revoked',
+  'invalidated',
   'excluded',
 ]);
 
