@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { emptyEdition } from '../../lib/competitions';
+import { canProposeDraftInvitation } from '../../lib/jury-draft-invitations';
 import { nextMandates } from './section-mandates';
 
 const section = {
@@ -20,6 +21,36 @@ const configuration = {
 const sectionMandates = nextMandates(configuration, undefined, null)!;
 const keys = sectionMandates.map((m) => m.key);
 const previous = { configuration, sectionMandates };
+
+it('versions general regulations across all invited sections without reviving an old consent', () => {
+  const original = { ...configuration, regulations: 'Regola A' };
+  const scope = {
+    organizationId: 'org',
+    editionId: 'edition',
+    sections: sectionMandates,
+  };
+  const unchanged = nextMandates(
+    { ...original, regulations: '  Regola A\n' },
+    keys,
+    { configuration: original, sectionMandates },
+  );
+  expect(unchanged).toEqual(sectionMandates);
+  const corrected = { ...original, regulations: 'Regola A.' };
+  const changed = nextMandates(corrected, keys, {
+    configuration: original,
+    sectionMandates,
+  })!;
+  expect(changed).toEqual(keys.map((key) => ({ key, revision: 2 })));
+  const saved = { configuration: corrected, sectionMandates: changed };
+  expect(nextMandates(corrected, keys, saved)).toEqual(changed);
+  const restored = nextMandates(original, keys, saved)!;
+  expect(restored).toEqual(keys.map((key) => ({ key, revision: 3 })));
+  for (const sections of [changed, restored]) {
+    expect(
+      canProposeDraftInvitation('accepted', scope, { ...scope, sections }),
+    ).toBe(false);
+  }
+});
 
 it.each([
   { theme: 'Asia' },

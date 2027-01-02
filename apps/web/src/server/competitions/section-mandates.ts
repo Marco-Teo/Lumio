@@ -41,6 +41,8 @@ export function nextMandates(
   const commonChanged =
     before &&
     (before.votingMethod !== config.votingMethod ||
+      before.regulations !==
+        editionSchema.shape.regulations.parse(config.regulations) ||
       (before.juryAt ? Date.parse(before.juryAt) : null) !==
         (config.juryAt ? Date.parse(config.juryAt) : null));
   const result: z.infer<typeof mandates> = [];
