@@ -1,8 +1,10 @@
 import { expect, it } from 'vitest';
+import { zonedCalendarInput } from './jury-calendar';
 import {
   canProposeDraftInvitation,
   draftInvitationReply,
   draftInvitationWindow,
+  draftVotingTerms,
   matchesOpenDraftInvitation,
   organizerDraftInvitation,
   recipientDraftInvitation,
@@ -23,9 +25,110 @@ const recipient = {
   ],
   expiresAt: end.toISOString(),
   timeZone: 'Europe/Rome',
+  votingMethod: '1-5',
+  votingWindow: null,
   status: 'pending',
 } as const;
 const reply = { invitationId: id, version: 1, decision: 'accepted' } as const;
+const calendar = {
+  startsAt: '2026-03-08T06:30:00Z',
+  endsAt: '2026-03-08T07:30:00Z',
+  timeZone: 'America/New_York',
+};
+
+it('keeps the reply deadline and voting instants in their own time zones across DST', () => {
+  const deadline = draftInvitationWindow(
+    new Date('2026-03-01T10:00:00Z'),
+    new Date('2026-03-02T10:00:00Z'),
+    'pending',
+  );
+  const invitation = recipientDraftInvitation.parse({
+    ...recipient,
+    expiresAt: deadline.expiresAt,
+    ...draftVotingTerms(recipient, calendar),
+  });
+  expect(zonedCalendarInput(invitation.expiresAt, invitation.timeZone)).toBe(
+    '2026-03-04T11:00',
+  );
+  const window = invitation.votingWindow!;
+  expect(zonedCalendarInput(window.startsAt, window.timeZone)).toBe(
+    '2026-03-08T01:30',
+  );
+  expect(zonedCalendarInput(window.endsAt, window.timeZone)).toBe(
+    '2026-03-08T03:30',
+  );
+  expect(invitation.sections).toEqual(recipient.sections);
+});
+
+it('reports a missing window even with a jury date and preserves each configured method', () => {
+  for (const votingMethod of [
+    '1-5',
+    '1-10',
+    'yes-no',
+    'admission',
+    'shortlist',
+    'ranking',
+  ] as const) {
+    const edition = {
+      votingMethod,
+      juryAt: calendar.startsAt,
+      regulations: 'Private draft',
+    };
+    expect(draftVotingTerms(edition, null)).toEqual({
+      votingMethod,
+      votingWindow: null,
+    });
+  }
+  for (const bad of [
+    { votingMethod: 'future' },
+    { votingMethod: undefined },
+    { votingWindow: undefined },
+    { juryAt: calendar.startsAt },
+    { timeZone: '+02:00' },
+  ])
+    expect(
+      recipientDraftInvitation.safeParse({ ...recipient, ...bad }).success,
+    ).toBe(false);
+});
+
+it('checks the order of instants, including repeated local times, and prevents nested disclosures', () => {
+  const repeated = {
+    startsAt: '2026-10-25T02:30:00+02:00',
+    endsAt: '2026-10-25T02:30:00+01:00',
+    timeZone: 'Europe/Rome',
+  };
+  const internal = {
+    ...repeated,
+    version: 3,
+    finalized: false,
+    concluded: false,
+  };
+  expect(draftVotingTerms(recipient, internal).votingWindow).toEqual(repeated);
+  for (const [schema, item] of [
+    [recipientDraftInvitation, recipient],
+    [organizerDraftInvitation, { ...recipient, recipientName: 'Tizio' }],
+  ] as const) {
+    expect(
+      schema.parse({ ...item, votingWindow: repeated }).votingWindow,
+    ).toEqual(repeated);
+    for (const bad of [
+      internal,
+      { ...repeated, startsAt: repeated.endsAt },
+      { ...repeated, endsAt: '2026-10-25T00:00:00Z' },
+      { ...calendar, startsAt: undefined },
+      { ...calendar, endsAt: null },
+      { ...calendar, timeZone: 'Invalid/Zone' },
+      { ...calendar, timeZone: undefined },
+      { ...calendar, startsAt: '2026-03-08T02:30:00' },
+      { ...calendar, canVote: true },
+      { ...calendar, photos: [] },
+    ]) {
+      expect(schema.safeParse({ ...item, votingWindow: bad }).success).toBe(
+        false,
+      );
+    }
+  }
+});
 const pending = {
   id,
   version: 1,

@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { editionSchema, type EditionConfiguration } from './competitions';
+import { juryCalendarInput } from './jury-calendar';
 
 const label = z.string().trim().min(1);
 const version = z.number().int().positive();
@@ -17,6 +19,36 @@ export const draftInvitationReply = z.strictObject({
   decision,
 });
 
+const { startsAt, endsAt, timeZone } = juryCalendarInput.shape;
+const votingWindow = z
+  .strictObject({ startsAt, endsAt, timeZone })
+  .refine((window) => Date.parse(window.startsAt) < Date.parse(window.endsAt));
+
+// A configured method is not proof of activation. Never substitute 1-5.
+const votingTerms = z.strictObject({
+  votingMethod: editionSchema.shape.votingMethod,
+  votingWindow: votingWindow.nullable(),
+});
+
+// Use only the organizer's calendar projection. juryAt is a separate reference
+// date and cannot supply either boundary, even when the calendar is missing.
+export function draftVotingTerms(
+  edition: Pick<EditionConfiguration, 'votingMethod'>,
+  calendar: z.input<typeof votingWindow> | null,
+) {
+  return votingTerms.parse({
+    votingMethod: edition.votingMethod,
+    votingWindow:
+      calendar === null
+        ? null
+        : {
+            startsAt: calendar.startsAt,
+            endsAt: calendar.endsAt,
+            timeZone: calendar.timeZone,
+          },
+  });
+}
+
 // No assignment or access rights are part of either projection.
 export const recipientDraftInvitation = z.strictObject({
   id: z.uuid(),
@@ -31,15 +63,10 @@ export const recipientDraftInvitation = z.strictObject({
       (items) => new Set(items.map((item) => item.code)).size === items.length,
     ),
   status,
+  ...votingTerms.shape,
+  // Deadline and display zone for the reply only.
   expiresAt: z.iso.datetime({ offset: true }),
-  timeZone: label.refine((zone) => {
-    try {
-      new Intl.DateTimeFormat('it', { timeZone: zone });
-      return true;
-    } catch {
-      return false;
-    }
-  }),
+  timeZone,
 });
 
 export const organizerDraftInvitation = recipientDraftInvitation.extend({
