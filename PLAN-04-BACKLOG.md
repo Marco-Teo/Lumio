@@ -174,6 +174,8 @@ Ogni scheda richiama [AGENTS.md](AGENTS.md). Per le operazioni protette provare 
 
 **Risultato** — L’organizzatore sceglie persone e sezioni in bozza. Ogni destinatario può accettare o rifiutare entro una scadenza visibile.
 
+**Estensione approvata, ancora da realizzare** — La migrazione 33 richiede un account esistente. Mantenere un unico percorso per email e sezioni anche per chi deve registrarsi. Verificare che soltanto il titolare dell’indirizzo invitato, verificato e con MFA, possa ritrovare e decidere sullo stesso invito senza un secondo invio dell’organizzatore. Provare anche un indirizzo diverso e il completamento della registrazione dopo la scadenza originale. Restano necessari l’interfaccia, la notifica nell’account e l’email operativa di D-05.
+
 **PRD e prove** — GI-01, AC-11.
 
 **Perimetro** — Editor, account, inviti e storico. Conservare il flusso esistente fuori dal nuovo percorso. Nessun incarico operativo prima della pubblicazione.

@@ -55,9 +55,11 @@ delle regole personalizzate, concessione federale o certificazione di conformit�
 
 ## 3. Percorso del primo concorso
 
-Percorso previsto per le nuove edizioni personalizzate. Oggi gli inviti richiedono la pubblicazione e B3.3.1 richiede un comando di attivazione. Le righe di progetto descrivono il comportamento futuro.
+Percorso previsto per le nuove edizioni personalizzate. La migrazione 33 e i servizi server consentono di registrare in bozza inviti e risposte per account esistenti. Gli incarichi operativi richiedono ancora la pubblicazione e B3.3.1 richiede un comando di attivazione. Le righe di progetto descrivono il comportamento futuro.
 
 **GI-01 · Inviti in bozza (D-05 approvata).** Il destinatario ha 72 ore fisse dalla creazione per rispondere. Fa fede il tempo del server. All’istante di scadenza la risposta è già tardiva. Entrambe le parti vedono data, ora e fuso. Il destinatario vede circolo, concorso, edizione e sezioni proposte. L’accettazione non assegna incarichi né abilita il voto.
+
+**Invito prima della registrazione · decisione approvata, da implementare.** L’organizzatore indica l’email e le sezioni anche se il destinatario non ha un account. Il server crea un solo invito al momento dell’invio. Dopo la registrazione, la verifica dell’indirizzo invitato e il completamento dei requisiti di sicurezza, Lumio riporta il destinatario allo stesso invito. La risposta rimane esplicita. Registrazione, verifica e nuovi tentativi di recapito non fanno ripartire le 72 ore. Se il termine è trascorso, l’invito risulta scaduto.
 
 Lumio avvisa nell’account e tramite email operativa che invita ad aprire Lumio, senza accesso diretto alla bozza o alle foto. Un errore di recapito lascia invariata la risposta. Questi avvisi sono distinti dai promemoria di fine voto P-03 e P-04.
 
