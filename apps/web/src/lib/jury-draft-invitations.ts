@@ -1,9 +1,13 @@
 import { z } from 'zod';
-import { editionSchema, type EditionConfiguration } from './competitions';
+import {
+  editionSchema,
+  sectionSchema,
+  type EditionConfiguration,
+} from './competitions';
 import { juryCalendarInput } from './jury-calendar';
 
 const label = z.string().trim().min(1);
-const version = z.number().int().positive();
+const version = z.number().int().positive().max(2147483647);
 const decision = z.enum(['accepted', 'declined']);
 const status = z.enum([
   'pending',
@@ -19,6 +23,31 @@ export const draftInvitationReply = z.strictObject({
   version,
   decision,
 });
+
+export const draftInvitationCreate = z.strictObject({
+  editionVersion: version,
+  calendarVersion: version,
+  email: z.email().max(254),
+  sections: z
+    .array(sectionSchema.shape.code)
+    .min(1)
+    .max(100)
+    .refine((codes) => new Set(codes).size === codes.length),
+});
+export const draftInvitationRevoke = draftInvitationReply.pick({
+  invitationId: true,
+  version: true,
+});
+export const draftInvitationCommand = z.discriminatedUnion('operation', [
+  z.strictObject({
+    operation: z.literal('invite'),
+    data: draftInvitationCreate,
+  }),
+  z.strictObject({
+    operation: z.literal('revokeInvitation'),
+    data: draftInvitationRevoke,
+  }),
+]);
 
 const { startsAt, endsAt, timeZone } = juryCalendarInput.shape;
 const votingWindow = z

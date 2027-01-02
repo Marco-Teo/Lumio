@@ -5,20 +5,14 @@ import { manage, type CompetitionActor } from '../competitions';
 import { juryOperation } from './preparation';
 import {
   draftInvitationReply,
+  draftInvitationCreate,
+  draftInvitationRevoke,
   organizerDraftInvitation,
   recipientDraftInvitation,
 } from '../../lib/jury-draft-invitations';
 
 type Actor = CompetitionActor & { sessionId: string };
 type Target = { organizationId: string; editionId: string };
-const version = z.number().int().positive();
-const create = z.strictObject({
-  editionVersion: version,
-  calendarVersion: version,
-  email: z.email(),
-  sections: z.array(z.string().trim().min(1)).min(1).max(100),
-});
-const revoke = draftInvitationReply.pick({ invitationId: true, version: true });
 
 function inbox<T>(
   actor: Actor,
@@ -57,7 +51,7 @@ export function createDraftInvitation(
   target: Target,
   input: unknown,
 ) {
-  const data = create.parse(input);
+  const data = draftInvitationCreate.parse(input);
   return juryOperation(() =>
     manage(actor, target.organizationId, async (tx) => {
       const [row] = await tx.$queryRaw<
@@ -73,7 +67,7 @@ export function revokeDraftInvitation(
   target: Target,
   input: unknown,
 ) {
-  const data = revoke.parse(input);
+  const data = draftInvitationRevoke.parse(input);
   return juryOperation(() =>
     manage(actor, target.organizationId, async (tx) => {
       await tx.$executeRaw`SELECT public.jury_draft_write(${actor.sessionId},'revoked',${target.organizationId},${target.editionId},${data.version}::int,${data.invitationId},NULL,NULL,NULL)`;
